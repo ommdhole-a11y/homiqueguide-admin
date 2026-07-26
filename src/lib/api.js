@@ -1,0 +1,114 @@
+const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
+
+const AUTH_TOKEN_KEY = 'homique_admin_token';
+
+function getToken() {
+  return localStorage.getItem(AUTH_TOKEN_KEY);
+}
+
+async function request(path, options = {}) {
+  const headers = {
+    'Content-Type': 'application/json',
+    ...(options.headers || {}),
+  };
+
+  const token = getToken();
+  if (token && !options.skipAuth) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers,
+  });
+
+  let payload = null;
+  try {
+    payload = await res.json();
+  } catch {
+    payload = null;
+  }
+
+  if (!res.ok) {
+    throw new Error(payload?.error || `Request failed (${res.status})`);
+  }
+
+  return payload;
+}
+
+export const api = {
+  login: (email, password) =>
+    request('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+      skipAuth: true,
+    }),
+
+  me: () => request('/auth/me'),
+
+  getDashboardStats: (region) => {
+    const q = region && region !== 'All' ? `?region=${encodeURIComponent(region)}` : '';
+    return request(`/dashboard/stats${q}`);
+  },
+
+  getProperties: (region) => {
+    const q = region && region !== 'All' ? `?region=${encodeURIComponent(region)}` : '';
+    return request(`/properties${q}`);
+  },
+
+  createProperty: (data) =>
+    request('/properties', { method: 'POST', body: JSON.stringify(data) }),
+
+  updateProperty: (id, data) =>
+    request(`/properties/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+
+  deleteProperty: (id) => request(`/properties/${id}`, { method: 'DELETE' }),
+
+  getLeads: (region) => {
+    const q = region && region !== 'All' ? `?region=${encodeURIComponent(region)}` : '';
+    return request(`/leads${q}`);
+  },
+
+  updateLead: (id, data) =>
+    request(`/leads/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+
+  deleteLead: (id) => request(`/leads/${id}`, { method: 'DELETE' }),
+
+  getFaqs: (region) => {
+    const q = region && region !== 'All' ? `?region=${encodeURIComponent(region)}` : '';
+    return request(`/faqs${q}`);
+  },
+
+  createFaq: (data) => request('/faqs', { method: 'POST', body: JSON.stringify(data) }),
+
+  updateFaq: (id, data) =>
+    request(`/faqs/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+
+  deleteFaq: (id) => request(`/faqs/${id}`, { method: 'DELETE' }),
+
+  getSeoPages: (region) => {
+    const q = region && region !== 'All' ? `?region=${encodeURIComponent(region)}` : '';
+    return request(`/seo-pages${q}`);
+  },
+
+  createSeoPage: (data) =>
+    request('/seo-pages', { method: 'POST', body: JSON.stringify(data) }),
+
+  updateSeoPage: (id, data) =>
+    request(`/seo-pages/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+
+  deleteSeoPage: (id) => request(`/seo-pages/${id}`, { method: 'DELETE' }),
+
+  getSettings: (region) => {
+    const q = region && region !== 'All' ? `?region=${encodeURIComponent(region)}` : '';
+    return request(`/settings${q}`);
+  },
+
+  updateSettings: (region, data) =>
+    request(`/settings/${encodeURIComponent(region)}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+};
+
+export { AUTH_TOKEN_KEY, API_BASE };

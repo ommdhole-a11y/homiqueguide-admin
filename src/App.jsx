@@ -1,0 +1,41 @@
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
+import { RegionProvider } from './context/RegionContext';
+import ProtectedRoute from './components/ProtectedRoute';
+import AdminLayout from './layouts/AdminLayout';
+import Login from './pages/Login';
+import Dashboard from './pages/Dashboard';
+import Properties from './pages/Properties';
+import Leads from './pages/Leads';
+import Faqs from './pages/Faqs';
+import SeoPages from './pages/SeoPages';
+import SettingsPage from './pages/Settings';
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <RegionProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route
+              element={
+                <ProtectedRoute>
+                  <AdminLayout />
+                </ProtectedRoute>
+              }
+            >
+              <Route index element={<Dashboard />} />
+              <Route path="properties" element={<Properties />} />
+              <Route path="leads" element={<Leads />} />
+              <Route path="faqs" element={<Faqs />} />
+              <Route path="seo-pages" element={<SeoPages />} />
+              <Route path="settings" element={<SettingsPage />} />
+            </Route>
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </BrowserRouter>
+      </RegionProvider>
+    </AuthProvider>
+  );
+}
