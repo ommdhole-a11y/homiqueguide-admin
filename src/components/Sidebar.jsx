@@ -6,13 +6,14 @@ import {
   HelpCircle,
   FileText,
   Settings,
-  Home,
+  Images,
 } from 'lucide-react';
 
 const navItems = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/properties', label: 'Properties', icon: Building2 },
   { to: '/leads', label: 'Leads', icon: Users },
+  { to: '/banners', label: 'Banners', icon: Images },
   { to: '/faqs', label: 'FAQs', icon: HelpCircle },
   { to: '/seo-pages', label: 'SEO Pages', icon: FileText },
   { to: '/settings', label: 'Settings', icon: Settings },
@@ -22,13 +23,8 @@ export default function Sidebar() {
   return (
     <aside className="fixed inset-y-0 left-0 z-30 flex w-64 flex-col border-r border-slate-200 bg-white">
       <div className="flex h-16 items-center gap-2.5 border-b border-slate-200 px-6">
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-white">
-          <Home className="h-5 w-5" />
-        </div>
-        <div>
-          <p className="text-sm font-bold text-heading">HomiqueGuide</p>
-          <p className="text-xs text-muted">Admin Panel</p>
-        </div>
+        <img src="/logo.svg" alt="Homique" className="h-10 w-auto" />
+        <span className="rounded-md bg-primary-light px-1.5 py-0.5 text-[11px] font-semibold text-primary">Admin</span>
       </div>
 
       <nav className="flex-1 space-y-1 overflow-y-auto p-4">

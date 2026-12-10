@@ -10,6 +10,7 @@ import Leads from './pages/Leads';
 import Faqs from './pages/Faqs';
 import SeoPages from './pages/SeoPages';
 import SettingsPage from './pages/Settings';
+import Banners from './pages/Banners';
 
 export default function App() {
   return (
@@ -28,6 +29,7 @@ export default function App() {
               <Route index element={<Dashboard />} />
               <Route path="properties" element={<Properties />} />
               <Route path="leads" element={<Leads />} />
+              <Route path="banners" element={<Banners />} />
               <Route path="faqs" element={<Faqs />} />
               <Route path="seo-pages" element={<SeoPages />} />
               <Route path="settings" element={<SettingsPage />} />

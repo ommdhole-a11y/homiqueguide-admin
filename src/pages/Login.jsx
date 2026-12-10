@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { Home, Lock, Mail } from 'lucide-react';
+import { Lock, Mail } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export default function Login() {
@@ -36,13 +36,8 @@ export default function Login() {
     <div className="flex min-h-screen">
       <div className="hidden w-1/2 flex-col justify-between bg-gradient-to-br from-primary to-secondary p-12 text-white lg:flex">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/20 backdrop-blur">
-            <Home className="h-6 w-6" />
-          </div>
-          <div>
-            <p className="text-lg font-bold">HomiqueGuide</p>
-            <p className="text-sm text-white/80">Admin Panel</p>
-          </div>
+          <img src="/logo-white.svg" alt="Homique" className="h-12 w-auto" />
+          <span className="rounded-md bg-white/20 px-2 py-0.5 text-xs font-semibold">Admin</span>
         </div>
 
         <div>
@@ -61,13 +56,8 @@ export default function Login() {
         <div className="mx-auto w-full max-w-md">
           <div className="mb-8 lg:hidden">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-white">
-                <Home className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="font-bold text-heading">HomiqueGuide</p>
-                <p className="text-xs text-muted">Admin Panel</p>
-              </div>
+              <img src="/logo.svg" alt="Homique" className="h-11 w-auto" />
+              <span className="rounded-md bg-primary-light px-2 py-0.5 text-xs font-semibold text-primary">Admin</span>
             </div>
           </div>
 

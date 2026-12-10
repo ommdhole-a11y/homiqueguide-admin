@@ -6,9 +6,17 @@ function getToken() {
   return localStorage.getItem(AUTH_TOKEN_KEY);
 }
 
+// Uploaded files come back as "/uploads/..." paths on the API server.
+const API_ORIGIN = API_BASE.replace(/\/api\/?$/, '');
+export function assetUrl(url) {
+  if (!url) return '';
+  return url.startsWith('/') ? `${API_ORIGIN}${url}` : url;
+}
+
 async function request(path, options = {}) {
+  const isForm = options.body instanceof FormData;
   const headers = {
-    'Content-Type': 'application/json',
+    ...(isForm ? {} : { 'Content-Type': 'application/json' }),
     ...(options.headers || {}),
   };
 
@@ -102,6 +110,24 @@ export const api = {
   getSettings: (region) => {
     const q = region && region !== 'All' ? `?region=${encodeURIComponent(region)}` : '';
     return request(`/settings${q}`);
+  },
+
+  getBanners: (region) => {
+    const q = region && region !== 'All' ? `?region=${encodeURIComponent(region)}` : '';
+    return request(`/banners${q}`);
+  },
+
+  createBanner: (data) => request('/banners', { method: 'POST', body: JSON.stringify(data) }),
+
+  updateBanner: (id, data) =>
+    request(`/banners/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+
+  deleteBanner: (id) => request(`/banners/${id}`, { method: 'DELETE' }),
+
+  uploadImage: (file) => {
+    const form = new FormData();
+    form.append('file', file);
+    return request('/uploads', { method: 'POST', body: form });
   },
 
   updateSettings: (region, data) =>
