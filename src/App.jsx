@@ -11,6 +11,9 @@ import Faqs from './pages/Faqs';
 import SeoPages from './pages/SeoPages';
 import SettingsPage from './pages/Settings';
 import Banners from './pages/Banners';
+import Moderation from './pages/platform/Moderation';
+import Members from './pages/platform/Members';
+import Trust from './pages/platform/Trust';
 
 export default function App() {
   return (
@@ -33,6 +36,11 @@ export default function App() {
               <Route path="faqs" element={<Faqs />} />
               <Route path="seo-pages" element={<SeoPages />} />
               <Route path="settings" element={<SettingsPage />} />
+              <Route path="moderation" element={<Moderation />} />
+              <Route path="members" element={<Members />} />
+              <Route path="verifications" element={<Trust page="verifications" />} />
+              <Route path="reports" element={<Trust page="reports" />} />
+              <Route path="audit" element={<Trust page="audit" />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

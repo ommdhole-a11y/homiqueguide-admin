@@ -13,7 +13,7 @@ export function assetUrl(url) {
   return url.startsWith('/') ? `${API_ORIGIN}${url}` : url;
 }
 
-async function request(path, options = {}) {
+export async function request(path, options = {}) {
   const isForm = options.body instanceof FormData;
   const headers = {
     ...(isForm ? {} : { 'Content-Type': 'application/json' }),
@@ -144,3 +144,16 @@ export function thumbUrl(url) {
   const m = /^\/uploads\/([A-Za-z0-9_-]+)\.webp$/.exec(url || '');
   return m ? `${API_ORIGIN}/uploads/${m[1]}-640.webp` : assetUrl(url);
 }
+
+// Platform moderation API (/api/admin/*, staff only).
+const qs = (params = {}) => {
+  const s = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== '' && v != null)).toString();
+  return s ? `?${s}` : '';
+};
+export const admin = {
+  get: (path, params) => request(`/admin${path}${qs(params)}`),
+  post: (path, body) => request(`/admin${path}`, { method: 'POST', body: JSON.stringify(body || {}) }),
+  patch: (path, body) => request(`/admin${path}`, { method: 'PATCH', body: JSON.stringify(body || {}) }),
+};
+
+export const SITE_FOR_REGION = { India: 'https://homiqueguide.com', UK: 'https://uk.homiqueguide.com', US: 'https://us.homiqueguide.com' };
