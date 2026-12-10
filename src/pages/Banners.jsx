@@ -16,7 +16,7 @@ import {
 import Topbar from '../components/Topbar';
 import Modal from '../components/Modal';
 import { useRegion } from '../context/RegionContext';
-import { api, assetUrl } from '../lib/api';
+import { api, assetUrl, thumbUrl } from '../lib/api';
 import { REGIONS } from '../data/constants';
 
 export const PLACEMENTS = [
@@ -51,6 +51,7 @@ function ImageField({ label, icon: Icon, value, onChange, target, required }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [dims, setDims] = useState(null);
+  const [saved, setSaved] = useState(null);
 
   const ratioOff =
     dims && Math.abs(dims.w / dims.h - target.w / target.h) / (target.w / target.h) > 0.15;
@@ -58,14 +59,15 @@ function ImageField({ label, icon: Icon, value, onChange, target, required }) {
   const pick = async (file) => {
     if (!file) return;
     setErr('');
-    if (file.size > 5 * 1024 * 1024) {
-      setErr('Image must be 5 MB or smaller.');
+    if (file.size > 15 * 1024 * 1024) {
+      setErr('Image must be 15 MB or smaller.');
       return;
     }
     setBusy(true);
     try {
       const res = await api.uploadImage(file);
       onChange(res.data.url);
+      setSaved(res.data);
     } catch (e) {
       setErr(e.message);
     } finally {
@@ -101,7 +103,7 @@ function ImageField({ label, icon: Icon, value, onChange, target, required }) {
         ) : (
           <div className="flex flex-col items-center gap-1 p-4 text-center text-sm text-muted">
             <ImagePlus className="h-7 w-7" />
-            Click or drop an image (JPG, PNG, WebP · max 5 MB)
+            Click or drop an image (JPG, PNG, WebP · max 15 MB) — saved as optimised WebP
           </div>
         )}
         {busy && (
@@ -113,7 +115,7 @@ function ImageField({ label, icon: Icon, value, onChange, target, required }) {
       <input
         ref={inputRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp,image/avif"
+        accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
         className="hidden"
         onChange={(e) => pick(e.target.files?.[0])}
       />
@@ -137,6 +139,12 @@ function ImageField({ label, icon: Icon, value, onChange, target, required }) {
           </button>
         )}
       </div>
+      {saved && value === saved.url && (
+        <p className="mt-1 text-xs text-emerald-700">
+          Optimised to WebP: {(saved.originalSize / 1024).toFixed(0)} KB → {(saved.size / 1024).toFixed(0)} KB
+          (plus small copies for phones).
+        </p>
+      )}
       {err && <p className="mt-1 text-xs text-red-600">{err}</p>}
     </div>
   );
@@ -352,7 +360,7 @@ export default function Banners() {
             {list.map((b, i) => (
               <div key={b.id} className={`card overflow-hidden ${b.active ? '' : 'opacity-60'}`}>
                 <div className="relative bg-slate-100" style={{ aspectRatio: `${DESKTOP.w} / ${DESKTOP.h}` }}>
-                  <img src={assetUrl(b.imageUrl)} alt="" className="h-full w-full object-contain" />
+                  <img src={thumbUrl(b.imageUrl)} alt="" loading="lazy" className="h-full w-full object-contain" />
                   <span className="absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-xs font-medium text-white">
                     #{i + 1}
                   </span>
@@ -363,7 +371,7 @@ export default function Banners() {
                   )}
                   {b.mobileImageUrl && (
                     <img
-                      src={assetUrl(b.mobileImageUrl)}
+                      src={thumbUrl(b.mobileImageUrl)}
                       alt=""
                       title="Mobile image"
                       className="absolute bottom-2 right-2 h-16 rounded border-2 border-white object-contain shadow"

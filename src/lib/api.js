@@ -138,3 +138,9 @@ export const api = {
 };
 
 export { AUTH_TOKEN_KEY, API_BASE };
+
+// Small 640 px WebP copy made for every upload; used for list thumbnails.
+export function thumbUrl(url) {
+  const m = /^\/uploads\/([A-Za-z0-9_-]+)\.webp$/.exec(url || '');
+  return m ? `${API_ORIGIN}/uploads/${m[1]}-640.webp` : assetUrl(url);
+}
