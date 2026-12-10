@@ -28,10 +28,23 @@ export const PLACEMENTS = [
   { key: 'plots', label: 'Plots/Land', hint: 'Background for the Plots/Land tab.' },
   { key: 'projects', label: 'Projects', hint: 'Background for the Projects tab.' },
   { key: 'post-property', label: 'Post Property', hint: 'Background for the Post Property tab.' },
+  {
+    key: 'showcase',
+    label: 'Featured Showcase',
+    group: 'sections',
+    hint: 'Slides in the Featured Showcase carousel. Add a heading, text and button link for each.',
+    size: { w: 1600, h: 900, label: '1600 × 900 px (16:9)' },
+  },
+  { key: 'card-buy', label: 'Card: Buy', group: 'sections', single: true, hint: 'Picture on the “Buy Properties” quick-action card.', size: { w: 800, h: 600, label: '800 × 600 px' } },
+  { key: 'card-rent', label: 'Card: Rent', group: 'sections', single: true, hint: 'Picture on the “Rent Properties” quick-action card.', size: { w: 800, h: 600, label: '800 × 600 px' } },
+  { key: 'card-commercial', label: 'Card: Commercial', group: 'sections', single: true, hint: 'Picture on the “Commercial” quick-action card.', size: { w: 800, h: 600, label: '800 × 600 px' } },
+  { key: 'card-list', label: 'Card: List property', group: 'sections', single: true, hint: 'Picture on the “List Your Property” quick-action card.', size: { w: 800, h: 600, label: '800 × 600 px' } },
 ];
 
 const DESKTOP = { w: 1920, h: 700, label: '1920 × 700 px' };
 const MOBILE = { w: 1080, h: 810, label: '1080 × 810 px (4:3)' };
+const sizeOf = (p) => p?.size || DESKTOP;
+const hasMobile = (p) => !p?.group;
 
 const emptyBanner = {
   placement: 'hero',
@@ -198,6 +211,7 @@ export default function Banners() {
   );
 
   const current = PLACEMENTS.find((p) => p.key === placement);
+  const formPlacement = PLACEMENTS.find((p) => p.key === form.placement);
 
   const openAdd = () => {
     setEditing(null);
@@ -303,7 +317,11 @@ export default function Banners() {
         </div>
 
         <div className="mb-6 flex gap-2 overflow-x-auto pb-1">
-          {PLACEMENTS.map((p) => (
+          {PLACEMENTS.map((p, i) => (
+            <span key={p.key} className="contents">
+            {p.group && !PLACEMENTS[i - 1]?.group && (
+              <span className="mx-1 w-px shrink-0 self-stretch bg-slate-200" aria-hidden="true" />
+            )}
             <button
               key={p.key}
               type="button"
@@ -323,6 +341,7 @@ export default function Banners() {
                 {counts[p.key] || 0}
               </span>
             </button>
+            </span>
           ))}
         </div>
 
@@ -331,10 +350,22 @@ export default function Banners() {
           <div>
             <p className="font-medium text-heading">{current.hint}</p>
             <p className="mt-0.5">
-              Desktop image: <strong>{DESKTOP.label}</strong> · Mobile image (optional):{' '}
-              <strong>{MOBILE.label}</strong>. Images are never cropped on the website — extra space is
-              filled with a soft blurred copy. With more than one banner here, they rotate every 5
-              seconds. {placement !== 'hero' && 'If this tab has no banner, the Hero slider is shown.'}
+              {hasMobile(current) ? (
+                <>
+                  Desktop image: <strong>{DESKTOP.label}</strong> · Mobile image (optional):{' '}
+                  <strong>{MOBILE.label}</strong>. Images are never cropped on the website — extra space is
+                  filled with a soft blurred copy. With more than one banner here, they rotate every 5
+                  seconds. {placement !== 'hero' && 'If this tab has no banner, the Hero slider is shown.'}
+                </>
+              ) : (
+                <>
+                  Best size: <strong>{sizeOf(current).label}</strong>. Every upload is converted to WebP
+                  automatically.{' '}
+                  {current.single
+                    ? 'Only the first visible picture is used; without one, a built-in illustration is shown.'
+                    : 'Slides rotate every 5 seconds; without any, featured properties are shown instead.'}
+                </>
+              )}
             </p>
           </div>
         </div>
@@ -359,7 +390,7 @@ export default function Banners() {
           <div className="grid gap-5 lg:grid-cols-2">
             {list.map((b, i) => (
               <div key={b.id} className={`card overflow-hidden ${b.active ? '' : 'opacity-60'}`}>
-                <div className="relative bg-slate-100" style={{ aspectRatio: `${DESKTOP.w} / ${DESKTOP.h}` }}>
+                <div className="relative bg-slate-100" style={{ aspectRatio: `${sizeOf(current).w} / ${sizeOf(current).h}` }}>
                   <img src={thumbUrl(b.imageUrl)} alt="" loading="lazy" className="h-full w-full object-contain" />
                   <span className="absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-xs font-medium text-white">
                     #{i + 1}
@@ -453,13 +484,15 @@ export default function Banners() {
               </div>
             </div>
 
-            <ImageField label="Desktop image" icon={Monitor} target={DESKTOP} required
+            <ImageField label={hasMobile(formPlacement) ? 'Desktop image' : 'Image'} icon={Monitor} target={sizeOf(formPlacement)} required
               value={form.imageUrl} onChange={(url) => setForm((f) => ({ ...f, imageUrl: url }))} />
 
+            {hasMobile(formPlacement) && (
             <div className="sm:w-1/2">
               <ImageField label="Mobile image (optional)" icon={Smartphone} target={MOBILE}
                 value={form.mobileImageUrl} onChange={(url) => setForm((f) => ({ ...f, mobileImageUrl: url }))} />
             </div>
+            )}
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
