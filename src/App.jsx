@@ -6,6 +6,7 @@ import AdminLayout from './layouts/AdminLayout';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Properties from './pages/Properties';
+import PropertyEditor from './pages/PropertyEditor';
 import Leads from './pages/Leads';
 import Faqs from './pages/Faqs';
 import SeoPages from './pages/SeoPages';
@@ -31,6 +32,8 @@ export default function App() {
             >
               <Route index element={<Dashboard />} />
               <Route path="properties" element={<Properties />} />
+              <Route path="properties/new" element={<PropertyEditor />} />
+              <Route path="properties/:id" element={<PropertyEditor />} />
               <Route path="leads" element={<Leads />} />
               <Route path="banners" element={<Banners />} />
               <Route path="faqs" element={<Faqs />} />

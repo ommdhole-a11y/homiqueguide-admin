@@ -8,6 +8,7 @@ export default {
           DEFAULT: '#4F46E5',
           hover: '#4338CA',
           light: '#EEF2FF',
+          deep: '#3730A3',
         },
         secondary: {
           DEFAULT: '#7C3AED',
@@ -16,6 +17,9 @@ export default {
         heading: '#0F172A',
         body: '#475569',
         muted: '#64748B',
+        success: '#16A36A',
+        warning: '#E9A23B',
+        danger: '#DC4C4C',
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],

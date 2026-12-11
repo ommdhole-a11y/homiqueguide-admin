@@ -16,14 +16,18 @@ function Detail({ p }) {
   const rows = [
     ['Purpose', p.purpose], ['Type', `${p.category} · ${p.type}`], ['BHK', p.bhk], ['Furnishing', p.furnishing],
     ['Carpet area', p.carpetArea && `${p.carpetArea} ${p.areaUnit || 'sqft'}`], ['Floor', p.floorNo != null && `${p.floorNo} of ${p.totalFloors ?? '?'}`],
-    ['Possession', p.possession], ['Address', [p.address, p.locality, p.city, p.pincode].filter(Boolean).join(', ')],
+    ['Possession', p.possession],
+    ['Unit types', p.configurations?.length && p.configurations.join(', ')], ['Price range', p.priceMax && `${money(p.price, p.region)} – ${money(p.priceMax, p.region)}`],
+    ['Project status', p.projectStatus?.replace('_', ' ')], ['Possession date', p.possessionDate], ['RERA', p.reraNumber], ['Builder', p.builderName],
+    ['Unit sizes', p.areaMax && `${p.carpetArea ?? '?'}–${p.areaMax} ${p.areaUnit || 'sqft'}`], ['Total units', p.totalUnits],
+    ['Address', [p.address, p.locality, p.city, p.pincode].filter(Boolean).join(', ')],
   ].filter(([, v]) => v);
   return (
     <div className="grid gap-5 md:grid-cols-2">
       <div className="space-y-2">
         {p.images?.length ? (
           <div className="grid grid-cols-3 gap-2">
-            {p.images.map((m) => <a key={m.url} href={assetUrl(m.url)} target="_blank" rel="noreferrer"><img src={assetUrl(m.url)} alt={m.caption || ''} className="aspect-square w-full rounded-lg object-cover" /></a>)}
+            {p.images.map((m) => <a key={m.url} href={assetUrl(m.url)} target="_blank" rel="noreferrer"><img src={assetUrl(m.url)} alt={m.caption || ''} className="aspect-square w-full rounded-lg bg-slate-100 object-contain" /></a>)}
           </div>
         ) : <p className="text-sm text-red-600">No photos.</p>}
         {[...(p.floorPlans || []), ...(p.documents || [])].map((d) => (

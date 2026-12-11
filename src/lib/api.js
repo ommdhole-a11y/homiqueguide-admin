@@ -38,7 +38,12 @@ export async function request(path, options = {}) {
   }
 
   if (!res.ok) {
-    throw new Error(payload?.error || `Request failed (${res.status})`);
+    const err = new Error(payload?.error || `Request failed (${res.status})`);
+    // Field errors and missing details for forms (e.g. the listing form).
+    err.status = res.status;
+    err.payload = payload;
+    err.fields = payload?.fields || {};
+    throw err;
   }
 
   return payload;
@@ -141,8 +146,7 @@ export { AUTH_TOKEN_KEY, API_BASE };
 
 // Small 640 px WebP copy made for every upload; used for list thumbnails.
 export function thumbUrl(url) {
-  const m = /^\/uploads\/([A-Za-z0-9_-]+)\.webp$/.exec(url || '');
-  return m ? `${API_ORIGIN}/uploads/${m[1]}-640.webp` : assetUrl(url);
+  return url && url.endsWith('.webp') ? assetUrl(url.replace(/\.webp$/, '-640.webp')) : assetUrl(url);
 }
 
 // Platform moderation API (/api/admin/*, staff only).
@@ -157,3 +161,27 @@ export const admin = {
 };
 
 export const SITE_FOR_REGION = { India: 'https://homiqueguide.com', UK: 'https://uk.homiqueguide.com', US: 'https://us.homiqueguide.com' };
+
+// Listings (same form as the user dashboard). Returns what the shared
+// listing form expects: see src/listing-form/ListingForm.jsx.
+const json = (method, body) => ({ method, body: JSON.stringify(body || {}) });
+export const listings = {
+  list: (params) => request(`/admin/listings${qs(params)}`),
+  remove: (id) => request(`/admin/listings/${id}`, { method: 'DELETE' }),
+  adapter: {
+    meta: () => request('/admin/listings/meta').then((r) => r.data),
+    get: (id) => request(`/admin/listings/${id}`).then((r) => r.data),
+    create: (body) => request('/admin/listings', json('POST', body)).then((r) => r.data),
+    update: (id, body) => request(`/admin/listings/${id}`, json('PUT', body)),
+    saveMedia: (id, items) => request(`/admin/listings/${id}/media`, json('PUT', { items })),
+    publish: (id) => request(`/admin/listings/${id}/publish`, json('POST')).then((r) => r.data),
+    unpublish: (id) => request(`/admin/listings/${id}/unpublish`, json('POST')).then((r) => r.data),
+    upload: (file, use) => {
+      const form = new FormData();
+      form.append('file', file);
+      return request(`/uploads?scope=${use === 'listing' ? 'properties' : 'document'}`, { method: 'POST', body: form }).then((r) => r.data);
+    },
+    fileUrl: assetUrl,
+    publicUrl: (p) => `https://homiqueguide.com/properties/${p.slug}`,
+  },
+};
