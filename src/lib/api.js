@@ -129,10 +129,11 @@ export const api = {
 
   deleteBanner: (id) => request(`/banners/${id}`, { method: 'DELETE' }),
 
-  uploadImage: (file) => {
+  // name: e.g. the banner title, used for a search-friendly file name.
+  uploadImage: (file, name) => {
     const form = new FormData();
     form.append('file', file);
-    return request('/uploads', { method: 'POST', body: form });
+    return request(`/uploads${name ? `?scope=banners&name=${encodeURIComponent(name)}` : ''}`, { method: 'POST', body: form });
   },
 
   updateSettings: (region, data) =>
@@ -176,10 +177,11 @@ export const listings = {
     saveMedia: (id, items) => request(`/admin/listings/${id}/media`, json('PUT', { items })),
     publish: (id) => request(`/admin/listings/${id}/publish`, json('POST')).then((r) => r.data),
     unpublish: (id) => request(`/admin/listings/${id}/unpublish`, json('POST')).then((r) => r.data),
-    upload: (file, use) => {
+    upload: (file, use, listingId) => {
       const form = new FormData();
       form.append('file', file);
-      return request(`/uploads?scope=${use === 'listing' ? 'properties' : 'document'}`, { method: 'POST', body: form }).then((r) => r.data);
+      const q = use === 'listing' ? `scope=properties${listingId ? `&property=${encodeURIComponent(listingId)}` : ''}` : 'scope=document';
+      return request(`/uploads?${q}`, { method: 'POST', body: form }).then((r) => r.data);
     },
     fileUrl: assetUrl,
     publicUrl: (p) => `https://homiqueguide.com/properties/${p.slug}`,

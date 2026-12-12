@@ -59,7 +59,8 @@ const emptyBanner = {
   active: true,
 };
 
-function ImageField({ label, icon: Icon, value, onChange, target, required }) {
+// nameHint: words for a search-friendly file name (banner title, or region + placement).
+function ImageField({ label, icon: Icon, value, onChange, target, required, nameHint }) {
   const inputRef = useRef(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -78,7 +79,7 @@ function ImageField({ label, icon: Icon, value, onChange, target, required }) {
     }
     setBusy(true);
     try {
-      const res = await api.uploadImage(file);
+      const res = await api.uploadImage(file, nameHint);
       onChange(res.data.url);
       setSaved(res.data);
     } catch (e) {
@@ -485,11 +486,13 @@ export default function Banners() {
             </div>
 
             <ImageField label={hasMobile(formPlacement) ? 'Desktop image' : 'Image'} icon={Monitor} target={sizeOf(formPlacement)} required
+              nameHint={form.title || `HomiqueGuide ${form.region} ${formPlacement} banner`}
               value={form.imageUrl} onChange={(url) => setForm((f) => ({ ...f, imageUrl: url }))} />
 
             {hasMobile(formPlacement) && (
             <div className="sm:w-1/2">
               <ImageField label="Mobile image (optional)" icon={Smartphone} target={MOBILE}
+                nameHint={`${form.title || `HomiqueGuide ${form.region} ${formPlacement} banner`} mobile`}
                 value={form.mobileImageUrl} onChange={(url) => setForm((f) => ({ ...f, mobileImageUrl: url }))} />
             </div>
             )}
