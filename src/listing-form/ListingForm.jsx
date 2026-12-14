@@ -192,7 +192,7 @@ function Uploader({ label, accept, use, upload, onUploaded, disabled, hint, max 
   );
 }
 
-export default function ListingForm({ adapter, mode = 'owner', id, step: rawStep, setStep, onCreated, companies = [], defaultOrgId = '', defaultContact = null }) {
+export default function ListingForm({ adapter, mode = 'owner', id, step: rawStep, setStep, onCreated, companies = [], defaultOrgId = '', defaultContact = null, onFinished }) {
   const isAdmin = mode === 'admin';
   const isNew = !id;
   const step = Math.min(Math.max(Number(rawStep) || 0, 0), STEPS.length - 1);
@@ -288,6 +288,7 @@ export default function ListingForm({ adapter, mode = 'owner', id, step: rawStep
       }
     });
     if (r) setListing((l) => ({ ...l, ...r }));
+    if (r) onFinished?.(action, r);
   }
 
   const uploadFor = (file, use) => adapter.upload(file, use, id);
