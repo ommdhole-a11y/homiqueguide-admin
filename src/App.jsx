@@ -12,6 +12,8 @@ import Faqs from './pages/Faqs';
 import SeoPages from './pages/SeoPages';
 import SettingsPage from './pages/Settings';
 import Banners from './pages/Banners';
+import BlogPosts from './pages/BlogPosts';
+import BlogEditor from './pages/BlogEditor';
 import Moderation from './pages/platform/Moderation';
 import Members from './pages/platform/Members';
 import Trust from './pages/platform/Trust';
@@ -37,6 +39,9 @@ export default function App() {
               <Route path="leads" element={<Leads />} />
               <Route path="banners" element={<Banners />} />
               <Route path="faqs" element={<Faqs />} />
+              <Route path="blog" element={<BlogPosts />} />
+              <Route path="blog/new" element={<BlogEditor />} />
+              <Route path="blog/:id" element={<BlogEditor />} />
               <Route path="seo-pages" element={<SeoPages />} />
               <Route path="settings" element={<SettingsPage />} />
               <Route path="moderation" element={<Moderation />} />

@@ -129,6 +129,18 @@ export const api = {
 
   deleteBanner: (id) => request(`/banners/${id}`, { method: 'DELETE' }),
 
+  // Blog
+  getPosts: (region) => request(`/blog${region && region !== 'All' ? `?region=${encodeURIComponent(region)}` : ''}`),
+  getPost: (id) => request(`/blog/${id}`),
+  createPost: (data) => request('/blog', { method: 'POST', body: JSON.stringify(data) }),
+  updatePost: (id, data) => request(`/blog/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  deletePost: (id) => request(`/blog/${id}`, { method: 'DELETE' }),
+  uploadBlogImage: (file, name) => {
+    const form = new FormData();
+    form.append('file', file);
+    return request(`/uploads?scope=blog${name ? `&name=${encodeURIComponent(name)}` : ''}`, { method: 'POST', body: form });
+  },
+
   // name: e.g. the banner title, used for a search-friendly file name.
   uploadImage: (file, name) => {
     const form = new FormData();
