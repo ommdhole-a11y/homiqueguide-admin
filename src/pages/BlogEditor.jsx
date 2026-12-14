@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Bold, Eye, Heading2, Heading3, Link2, List, ListOrdered, Loader2, Pilcrow, Plus, Trash2, Upload, X, ChevronUp, ChevronDown, Save, Send } from 'lucide-react';
+import { ArrowLeft, Loader2, Plus, Trash2, Upload, X, ChevronUp, ChevronDown, Save, Send } from 'lucide-react';
 import Topbar from '../components/Topbar';
+import RichEditor from '../components/RichEditor';
 import { useRegion } from '../context/RegionContext';
 import { api, assetUrl } from '../lib/api';
 
@@ -22,18 +23,44 @@ const empty = {
   faqs: [],
 };
 const slugify = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 120);
-const words = (html) => String(html || '').replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
+// Covers are shown at 16:9 everywhere on the site, so the image is cropped
+// to 16:9 from the centre (and scaled down to at most 1600 x 900) before upload.
+function cropTo169(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const ratio = 16 / 9;
+      let sw = img.naturalWidth;
+      let sh = Math.round(sw / ratio);
+      if (sh > img.naturalHeight) {
+        sh = img.naturalHeight;
+        sw = Math.round(sh * ratio);
+      }
+      const sx = Math.round((img.naturalWidth - sw) / 2);
+      const sy = Math.round((img.naturalHeight - sh) / 2);
+      const w = Math.min(1600, sw);
+      const h = Math.round(w / ratio);
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      canvas.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      canvas.toBlob(
+        (blob) => (blob ? resolve(new File([blob], file.name.replace(/\.[^.]+$/, '') + '.webp', { type: 'image/webp' })) : reject(new Error('Could not read this image.'))),
+        'image/webp',
+        0.9
+      );
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('Could not read this image. Use a JPG, PNG or WebP file.'));
+    };
+    img.src = url;
+  });
+}
 
-// Toolbar buttons wrap the selected text (or insert a sample) with HTML tags.
-const TOOLS = [
-  [Heading2, 'Heading (H2)', '<h2>', '</h2>', 'Section heading'],
-  [Heading3, 'Sub-heading (H3)', '<h3>', '</h3>', 'Sub-heading'],
-  [Pilcrow, 'Paragraph', '<p>', '</p>', 'Paragraph text'],
-  [Bold, 'Bold', '<strong>', '</strong>', 'bold text'],
-  [List, 'Bullet list', '<ul>\n<li>', '</li>\n<li>Second point</li>\n</ul>', 'First point'],
-  [ListOrdered, 'Numbered list', '<ol>\n<li>', '</li>\n<li>Step two</li>\n</ol>', 'Step one'],
-  [Link2, 'Link', '<a href="/calculators/home-loan-emi">', '</a>', 'link text'],
-];
+const words = (html) => String(html || '').replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
 
 function Field({ label, error, hint, children, count }) {
   return (
@@ -61,19 +88,22 @@ export default function BlogEditor() {
   const [form, setForm] = useState({ ...empty, region: region === 'All' ? 'India' : region });
   const [categories, setCategories] = useState([]);
   const [slugTouched, setSlugTouched] = useState(Boolean(id));
+  // Alt text follows the title until it is edited by hand.
+  const [altTouched, setAltTouched] = useState(false);
   const [fields, setFields] = useState({});
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [saving, setSaving] = useState('');
   const [uploading, setUploading] = useState(false);
-  const [preview, setPreview] = useState(false);
-  const editor = useRef(null);
 
   useEffect(() => {
     (id ? api.getPost(id) : api.getPosts('India'))
       .then((res) => {
         setCategories(res.categories || []);
-        if (id) setForm({ ...empty, ...res.data });
+        if (id) {
+          setForm({ ...empty, ...res.data });
+          setAltTouched(Boolean(res.data.coverAlt) && res.data.coverAlt !== res.data.title);
+        }
       })
       .catch((err) => setError(err.message));
   }, [id]);
@@ -82,30 +112,19 @@ export default function BlogEditor() {
     setForm((f) => {
       const next = { ...f, [key]: value };
       if (key === 'title' && !slugTouched) next.slug = slugify(value);
+      if (key === 'title' && !altTouched) next.coverAlt = value;
       return next;
     });
     setFields((x) => ({ ...x, [key]: undefined }));
-  };
-
-  const wrap = ([, , before, after, sample]) => {
-    const el = editor.current;
-    const { selectionStart: a, selectionEnd: b, value } = el;
-    const picked = value.slice(a, b) || sample;
-    const next = value.slice(0, a) + before + picked + after + value.slice(b);
-    set('content', next);
-    requestAnimationFrame(() => {
-      el.focus();
-      el.setSelectionRange(a + before.length, a + before.length + picked.length);
-    });
   };
 
   const upload = async (file) => {
     if (!file) return;
     setUploading(true);
     try {
-      const res = await api.uploadBlogImage(file, form.title || form.slug);
+      const res = await api.uploadBlogImage(await cropTo169(file), form.title || form.slug);
       set('coverUrl', res.data.url);
-      if (!form.coverAlt) set('coverAlt', form.title);
+      if (!altTouched || !form.coverAlt) set('coverAlt', form.title);
     } catch (err) {
       setError(err.message);
     }
@@ -151,7 +170,7 @@ export default function BlogEditor() {
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
           {/* MAIN */}
           <div className="space-y-6">
-            <section className="card space-y-4">
+            <section className="card p-6 space-y-4">
               <Field label="Title" error={fields.title} count={<Counter value={form.title} max={100} />}>
                 <input className="input-field text-lg font-semibold" value={form.title} onChange={(e) => set('title', e.target.value)} placeholder="e.g. How to Check a Property's Title Before Buying" />
               </Field>
@@ -170,49 +189,21 @@ export default function BlogEditor() {
               </Field>
             </section>
 
-            <section className="card">
+            <section className="card p-6">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="font-semibold text-heading">Article</p>
                   <p className={`text-xs ${wc >= 1200 ? 'text-emerald-600' : 'text-muted'}`}>{wc} words {wc < 1200 && '· aim for 1,200+ for guides'}</p>
                 </div>
-                <button type="button" onClick={() => setPreview((p) => !p)} className="btn-secondary inline-flex items-center gap-2 text-sm">
-                  <Eye className="h-4 w-4" /> {preview ? 'Edit' : 'Preview'}
-                </button>
               </div>
-              {preview ? (
-                <div
-                  className="min-h-[420px] rounded-xl border border-slate-200 p-5 text-sm leading-7 text-body [&_a]:text-primary [&_a]:underline [&_h2]:mt-6 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-heading [&_h3]:mt-4 [&_h3]:font-semibold [&_h3]:text-heading [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:mt-3 [&_ul]:list-disc [&_ul]:pl-6"
-                  dangerouslySetInnerHTML={{ __html: form.content }}
-                />
-              ) : (
-                <>
-                  <div className="mb-2 flex flex-wrap gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1">
-                    {TOOLS.map((t) => {
-                      const Icon = t[0];
-                      return (
-                        <button key={t[1]} type="button" title={t[1]} onClick={() => wrap(t)} className="rounded-md p-2 text-body hover:bg-white hover:text-primary">
-                          <Icon className="h-4 w-4" />
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <textarea
-                    ref={editor}
-                    className="input-field min-h-[420px] font-mono text-sm leading-6"
-                    value={form.content}
-                    onChange={(e) => set('content', e.target.value)}
-                    placeholder="<p>Start with a short introduction...</p>"
-                  />
+              <RichEditor value={form.content} onChange={(v) => set('content', v)} />
                   {fields.content && <p className="mt-1 text-xs text-red-600">{fields.content}</p>}
                   <p className="mt-2 text-xs text-muted">
-                    Use H2 for main sections and H3 for sub-points. Link to other pages with paths like /calculators/home-loan-emi or /blog/buying/first-time-home-buyer-checklist. Scripts and unsafe code are removed when you save.
+                    Use H2 for main sections and H3 for sub-points. Link to other pages: select the words, click the link button and use a path like /calculators/home-loan-emi. Text pasted from Word or other sites is cleaned automatically.
                   </p>
-                </>
-              )}
             </section>
 
-            <section className="card">
+            <section className="card p-6">
               <div className="mb-4 flex items-center justify-between">
                 <div>
                   <p className="font-semibold text-heading">FAQs</p>
@@ -244,7 +235,7 @@ export default function BlogEditor() {
 
           {/* SIDE */}
           <div className="space-y-6">
-            <section className="card space-y-3">
+            <section className="card p-6 space-y-3">
               <p className="font-semibold text-heading">Publish</p>
               <p className="text-sm text-muted">
                 Status: <strong className={form.status === 'published' ? 'text-emerald-600' : 'text-amber-600'}>{form.status === 'published' ? 'Published' : 'Draft'}</strong>
@@ -257,7 +248,7 @@ export default function BlogEditor() {
               </button>
             </section>
 
-            <section className="card space-y-4">
+            <section className="card p-6 space-y-4">
               <Field label="Category" error={fields.category}>
                 <select className="input-field" value={form.category} onChange={(e) => set('category', e.target.value)}>
                   {categories.map((c) => (
@@ -278,7 +269,7 @@ export default function BlogEditor() {
               </Field>
             </section>
 
-            <section className="card space-y-3">
+            <section className="card p-6 space-y-3">
               <p className="font-semibold text-heading">Cover image</p>
               {form.coverUrl ? (
                 <div className="relative overflow-hidden rounded-xl">
@@ -290,17 +281,26 @@ export default function BlogEditor() {
               ) : (
                 <label className="flex aspect-[16/9] cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-200 text-sm text-muted hover:border-primary hover:text-primary">
                   {uploading ? <Loader2 className="h-6 w-6 animate-spin" /> : <Upload className="h-6 w-6" />}
-                  {uploading ? 'Uploading...' : 'Upload image (1600 × 900 works best)'}
+                  <span className="font-medium">{uploading ? 'Uploading...' : 'Upload cover image'}</span>
+                  {!uploading && <span className="text-xs">Cropped to 16:9 automatically (1600 × 900)</span>}
                   <input type="file" accept="image/*" className="hidden" onChange={(e) => upload(e.target.files?.[0])} />
                 </label>
               )}
               {fields.coverUrl && <p className="text-xs text-red-600">{fields.coverUrl}</p>}
-              <Field label="Image description (alt text)" hint="Describe the photo for search engines and screen readers.">
-                <input className="input-field" value={form.coverAlt} onChange={(e) => set('coverAlt', e.target.value)} />
+              <Field label="Image description (alt text)" hint={altTouched ? 'Describe what the photo shows.' : 'Filled in from the title automatically. Edit it to describe the photo.'}>
+                <input
+                  className="input-field"
+                  value={form.coverAlt}
+                  placeholder={form.title || 'Describe the photo'}
+                  onChange={(e) => {
+                    setAltTouched(Boolean(e.target.value));
+                    set('coverAlt', e.target.value || form.title);
+                  }}
+                />
               </Field>
             </section>
 
-            <section className="card space-y-4">
+            <section className="card p-6 space-y-4">
               <p className="font-semibold text-heading">Search (SEO)</p>
               <Field label="Meta title" hint="Leave empty to use the post title." count={<Counter value={form.metaTitle} max={60} />}>
                 <input className="input-field" value={form.metaTitle} onChange={(e) => set('metaTitle', e.target.value)} />
