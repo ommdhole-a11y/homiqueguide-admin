@@ -14,6 +14,8 @@ import SettingsPage from './pages/Settings';
 import Banners from './pages/Banners';
 import BlogPosts from './pages/BlogPosts';
 import BlogEditor from './pages/BlogEditor';
+import NewsPosts from './pages/NewsPosts';
+import NewsEditor from './pages/NewsEditor';
 import Moderation from './pages/platform/Moderation';
 import Members from './pages/platform/Members';
 import Trust from './pages/platform/Trust';
@@ -42,6 +44,9 @@ export default function App() {
               <Route path="blog" element={<BlogPosts />} />
               <Route path="blog/new" element={<BlogEditor />} />
               <Route path="blog/:id" element={<BlogEditor />} />
+              <Route path="news" element={<NewsPosts />} />
+              <Route path="news/new" element={<NewsEditor />} />
+              <Route path="news/:id" element={<NewsEditor />} />
               <Route path="seo-pages" element={<SeoPages />} />
               <Route path="settings" element={<SettingsPage />} />
               <Route path="moderation" element={<Moderation />} />

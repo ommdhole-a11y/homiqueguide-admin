@@ -25,7 +25,7 @@ const empty = {
 const slugify = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 120);
 // Covers are shown at 16:9 everywhere on the site, so the image is cropped
 // to 16:9 from the centre (and scaled down to at most 1600 x 900) before upload.
-function cropTo169(file) {
+export function cropTo169(file) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const img = new Image();

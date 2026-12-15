@@ -135,6 +135,12 @@ export const api = {
   createPost: (data) => request('/blog', { method: 'POST', body: JSON.stringify(data) }),
   updatePost: (id, data) => request(`/blog/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   deletePost: (id) => request(`/blog/${id}`, { method: 'DELETE' }),
+  // News & Insights
+  getNewsList: (region) => request(`/news${region && region !== 'All' ? `?region=${encodeURIComponent(region)}` : ''}`),
+  getNews: (id) => request(`/news/${id}`),
+  createNews: (data) => request('/news', { method: 'POST', body: JSON.stringify(data) }),
+  updateNews: (id, data) => request(`/news/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  deleteNews: (id) => request(`/news/${id}`, { method: 'DELETE' }),
   uploadBlogImage: (file, name) => {
     const form = new FormData();
     form.append('file', file);
