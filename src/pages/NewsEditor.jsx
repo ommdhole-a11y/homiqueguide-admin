@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Loader2, Plus, Trash2, Upload, X, Save, Send, Star, Zap, Link2 } from 'lucide-react';
+import { ArrowLeft, Loader2, Plus, Trash2, Upload, X, Save, Send, Star, Zap, Link2, ExternalLink, Copy, RefreshCw } from 'lucide-react';
 import Topbar from '../components/Topbar';
 import RichEditor from '../components/RichEditor';
 import { useRegion } from '../context/RegionContext';
@@ -129,6 +129,18 @@ export default function NewsEditor() {
     setSaving('');
   };
 
+  const copyTo = async (target) => {
+    if (!target || !id) return;
+    setError('');
+    try {
+      const res = await api.copyNews(id, target);
+      navigate(`/news/${res.data.id}`);
+      setNotice(`Copied to ${target} as a draft. Adapt it for ${target} readers, then publish.`);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
   const wc = words(form.content);
 
   return (
@@ -222,7 +234,25 @@ export default function NewsEditor() {
               <button type="button" disabled={!!saving} onClick={() => save('draft')} className="btn-secondary inline-flex w-full items-center justify-center gap-2">
                 {saving === 'draft' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} {form.status === 'published' ? 'Unpublish (save as draft)' : 'Save draft'}
               </button>
+              {id && form.status === 'published' && (
+                <a href={`https://${SITE[form.region]}/news-insights/${form.slug}`} target="_blank" rel="noreferrer" className="inline-flex w-full items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-primary hover:bg-primary-light">
+                  <ExternalLink className="h-4 w-4" /> View on the {form.region} site
+                </a>
+              )}
+              <p className="text-xs text-muted">Changes show on the live site within about a minute.</p>
             </section>
+
+            {id && (
+              <section className="card space-y-2 p-6">
+                <p className="flex items-center gap-2 font-semibold text-heading"><Copy className="h-4 w-4 text-primary" /> Copy to another site</p>
+                <p className="text-xs text-muted">Makes a draft copy on that site, so you can adapt figures and wording for its readers before publishing.</p>
+                <div className="flex gap-2">
+                  {['India', 'UK', 'US'].filter((r) => r !== form.region).map((r) => (
+                    <button key={r} type="button" onClick={() => copyTo(r)} className="btn-secondary flex-1 text-sm">Copy to {r}</button>
+                  ))}
+                </div>
+              </section>
+            )}
 
             <section className="card space-y-3 p-6">
               <p className="font-semibold text-heading">Placement</p>
@@ -256,15 +286,21 @@ export default function NewsEditor() {
               {form.coverUrl ? (
                 <div className="relative overflow-hidden rounded-xl">
                   <img src={assetUrl(form.coverUrl)} alt="" className="aspect-[16/9] w-full object-cover" />
-                  <button type="button" onClick={() => set('coverUrl', '')} className="absolute right-2 top-2 rounded-full bg-white/90 p-1.5 text-heading shadow hover:text-red-600" title="Remove image">
-                    <X className="h-4 w-4" />
-                  </button>
+                  <div className="absolute right-2 top-2 flex gap-1.5">
+                    <label className="cursor-pointer rounded-full bg-white/90 p-1.5 text-heading shadow hover:text-primary" title="Replace image">
+                      {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+                      <input type="file" accept="image/*" className="hidden" onChange={(e) => upload(e.target.files?.[0])} />
+                    </label>
+                    <button type="button" onClick={() => set('coverUrl', '')} className="rounded-full bg-white/90 p-1.5 text-heading shadow hover:text-red-600" title="Remove image">
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <label className="flex aspect-[16/9] cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-200 text-sm text-muted hover:border-primary hover:text-primary">
                   {uploading ? <Loader2 className="h-6 w-6 animate-spin" /> : <Upload className="h-6 w-6" />}
                   <span className="font-medium">{uploading ? 'Uploading...' : 'Upload cover image'}</span>
-                  {!uploading && <span className="text-xs">Without one, the site shows a designed cover for the category.</span>}
+                  {!uploading && <span className="px-4 text-center text-xs">Cropped to 16:9 automatically. Without one, the site shows an illustration for the category.</span>}
                   <input type="file" accept="image/*" className="hidden" onChange={(e) => upload(e.target.files?.[0])} />
                 </label>
               )}
