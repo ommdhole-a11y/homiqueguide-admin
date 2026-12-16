@@ -2,11 +2,33 @@
 // add/edit form the user dashboard uses.
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, Search, Pencil, Trash2, ExternalLink, Building2 } from 'lucide-react';
+import { Plus, Search, Pencil, Trash2, ExternalLink, Building2, Eye, Heart, Share2, MessageCircle, Phone, Users } from 'lucide-react';
 import Topbar from '../components/Topbar';
 import { listings, thumbUrl } from '../lib/api';
 import { useAdminLoad, Tabs, Pill, Empty, ErrorText, when } from './platform/shared';
 import { PURPOSE_LABELS, STATE, TYPE_LABELS, priceText } from '../listing-form/options';
+
+// Views, saves, shares, WhatsApp / call clicks and leads for one listing.
+const STAT_ITEMS = [
+  ['views', Eye, 'Views', 'text-primary'],
+  ['saves', Heart, 'Saved (likes)', 'text-rose-500'],
+  ['shares', Share2, 'Shares', 'text-sky-600'],
+  ['whatsapp', MessageCircle, 'WhatsApp clicks', 'text-emerald-600'],
+  ['calls', Phone, 'Call clicks', 'text-indigo-600'],
+  ['leads', Users, 'Leads', 'text-amber-600'],
+];
+function Engagement({ stats }) {
+  if (!stats) return <span className="text-xs text-muted">—</span>;
+  return (
+    <div className="grid w-[168px] grid-cols-3 gap-x-2 gap-y-1">
+      {STAT_ITEMS.map(([k, Icon, label, tone]) => (
+        <span key={k} title={label} className="inline-flex items-center gap-1 text-xs font-semibold text-heading">
+          <Icon className={`h-3.5 w-3.5 ${tone}`} /> {stats[k] ?? 0}
+        </span>
+      ))}
+    </div>
+  );
+}
 
 const STATE_TABS = [
   { value: '', label: 'All' },
@@ -79,6 +101,7 @@ export default function Properties() {
                   <th className="px-4 py-3">Listing</th>
                   <th className="px-4 py-3">Type</th>
                   <th className="px-4 py-3">Price</th>
+                  <th className="px-4 py-3">Engagement</th>
                   <th className="px-4 py-3">Listed by</th>
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3">Updated</th>
@@ -106,6 +129,7 @@ export default function Properties() {
                         <span className="text-xs text-muted">{TYPE_LABELS[p.type] || p.type}</span>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 font-medium text-heading">{priceText(p)}</td>
+                      <td className="px-4 py-3"><Engagement stats={p.stats} /></td>
                       <td className="px-4 py-3 text-body">
                         <span className="block">{p.ownerName}</span>
                         <span className="text-xs capitalize text-muted">{p.listedBy}</span>

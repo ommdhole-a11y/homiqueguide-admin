@@ -141,7 +141,6 @@ export const api = {
   createNews: (data) => request('/news', { method: 'POST', body: JSON.stringify(data) }),
   updateNews: (id, data) => request(`/news/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   deleteNews: (id) => request(`/news/${id}`, { method: 'DELETE' }),
-  copyNews: (id, region) => request(`/news/${id}/copy`, { method: 'POST', body: JSON.stringify({ region }) }),
   uploadBlogImage: (file, name) => {
     const form = new FormData();
     form.append('file', file);

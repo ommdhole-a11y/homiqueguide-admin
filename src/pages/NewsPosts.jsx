@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Plus, Pencil, Trash2, Search, ExternalLink, ImageOff, Star, Zap, Send, EyeOff, Copy, Loader2, Newspaper, FileText, Globe2 } from 'lucide-react';
+import { Plus, Pencil, Trash2, Search, ExternalLink, ImageOff, Star, Zap, Send, EyeOff, Loader2, Newspaper, FileText, Globe2 } from 'lucide-react';
 import Topbar from '../components/Topbar';
 import DataTable from '../components/DataTable';
 import { useRegion } from '../context/RegionContext';
@@ -66,20 +66,6 @@ export default function NewsPosts() {
       await load();
     } catch (err) {
       setError(`${n.title}: ${err.message}${err.fields ? ' ' + Object.values(err.fields).filter(Boolean).join(' ') : ''}`);
-    }
-    setBusy('');
-  };
-
-  const copyTo = async (n, target) => {
-    if (!target) return;
-    setBusy(n.id);
-    setError('');
-    try {
-      const res = await api.copyNews(n.id, target);
-      setNotice(`Copied to ${target} as a draft. Adapt it for ${target} readers, then publish.`);
-      navigate(`/news/${res.data.id}`);
-    } catch (err) {
-      setError(err.message);
     }
     setBusy('');
   };
@@ -164,15 +150,6 @@ export default function NewsPosts() {
               <button type="button" onClick={() => quick(n, { breaking: !n.breaking }, n.breaking ? 'Breaking label removed.' : 'Marked as breaking.')} className={`${iconBtn} ${n.breaking ? 'text-red-600' : ''} hover:text-red-600`} title={n.breaking ? 'Remove Breaking' : 'Mark as Breaking'}>
                 <Zap className={`h-4 w-4 ${n.breaking ? 'fill-red-500' : ''}`} />
               </button>
-              <label className={`${iconBtn} relative cursor-pointer hover:text-primary`} title="Copy to another site">
-                <Copy className="h-4 w-4" />
-                <select value="" onChange={(e) => copyTo(n, e.target.value)} className="absolute inset-0 cursor-pointer opacity-0" aria-label="Copy to another site">
-                  <option value="">Copy to…</option>
-                  {['India', 'UK', 'US'].filter((r) => r !== n.region).map((r) => (
-                    <option key={r} value={r}>Copy to {r}</option>
-                  ))}
-                </select>
-              </label>
               {n.status === 'published' && SITE[n.region] && (
                 <a href={`${SITE[n.region]}/news-insights/${n.slug}`} target="_blank" rel="noreferrer" className={`${iconBtn} hover:text-primary`} title="View on site">
                   <ExternalLink className="h-4 w-4" />
@@ -268,7 +245,7 @@ export default function NewsPosts() {
           <span className="text-sm text-muted">{shown.length} stories</span>
         </div>
         <DataTable columns={columns} data={shown} emptyMessage={`No stories${tab !== 'All' ? ` for ${tab}` : ''} yet. Click New story to write one.`} />
-        <p className="mt-4 text-xs text-muted">Changes show on the live site within about a minute. Copying a story to another site makes a draft there, so it can be adapted before publishing.</p>
+        <p className="mt-4 text-xs text-muted">Changes show on the live site within about a minute.</p>
       </main>
     </div>
   );
