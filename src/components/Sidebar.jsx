@@ -15,6 +15,11 @@ import {
   BadgeCheck,
   Flag,
   ScrollText,
+  SearchCheck,
+  Wallet,
+  UserX,
+  Percent,
+  Gauge,
 } from 'lucide-react';
 import { admin } from '../lib/api';
 
@@ -34,8 +39,13 @@ const navItems = [
 const platformItems = [
   { to: '/moderation', label: 'Listing moderation', icon: ShieldCheck, count: 'pendingListings' },
   { to: '/members', label: 'Members', icon: UserCog },
-  { to: '/verifications', label: 'RERA verification', icon: BadgeCheck, count: 'pendingVerifications' },
+  { to: '/verifications', label: 'Verification papers', icon: BadgeCheck, count: 'pendingVerifications' },
   { to: '/reports', label: 'Reported listings', icon: Flag, count: 'openReports' },
+  { to: '/flagged', label: 'Flagged members', icon: UserX, count: 'flaggedUsers' },
+  { to: '/rera', label: 'RERA numbers', icon: SearchCheck, count: 'reraToCheck' },
+  { to: '/packages', label: 'Packages & payments', icon: Wallet, count: 'pendingPayments' },
+  { to: '/rates', label: 'Rates & scores', icon: Percent },
+  { to: '/usage', label: 'AI & WhatsApp usage', icon: Gauge },
   { to: '/audit', label: 'Audit log', icon: ScrollText },
 ];
 

@@ -43,6 +43,8 @@ function Detail({ p }) {
         </dl>
         {p.amenities?.length > 0 && <p className="text-muted">Amenities: <span className="text-heading">{p.amenities.join(', ')}</span></p>}
         <p className="whitespace-pre-line text-body">{p.description || <em className="text-red-600">No description</em>}</p>
+        {p.flags?.length > 0 && <div className="rounded-lg bg-amber-50 p-3 text-amber-800"><p className="font-semibold">Check these first</p><ul className="list-disc pl-5">{p.flags.map((f) => <li key={f.code}>{f.text}</li>)}</ul></div>}
+        {p.trust && <p>Trust score <strong>{p.trust.score}/100</strong>: {p.trust.reasons.map((r) => r.text).join('; ') || 'nothing verified yet'}</p>}
         <div className="rounded-lg bg-slate-50 p-3">
           <p className="font-medium text-heading">{p.ownerName}{p.organizationName ? ` · ${p.organizationName}` : ''}</p>
           <p className="text-muted">{[p.ownerEmail, p.ownerPhone].filter(Boolean).join(' · ')} · listed by {p.listedBy}</p>
@@ -97,6 +99,7 @@ export default function Moderation() {
                   <p className="text-sm text-muted">{[p.locality, p.city].filter(Boolean).join(', ')} · {p.region} · {money(p.price, p.region)} · {p.images?.length || 0} photos</p>
                   <p className="text-xs text-muted">{p.ownerName}{p.organizationName ? ` · ${p.organizationName}` : ''} · {when(p.submittedAt || p.updatedAt)}</p>
                 </div>
+                {p.flags?.length > 0 && <Pill tone="red">{p.flags.length} to check</Pill>}
                 <Pill tone={{ pending: 'amber', approved: 'green', rejected: 'red', changes_requested: 'amber' }[p.moderationStatus]}>{p.moderationStatus.replace('_', ' ')}</Pill>
               </button>
             ))}

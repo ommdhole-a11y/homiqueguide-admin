@@ -30,8 +30,8 @@ function Verifications() {
                 <div>
                   <p className="font-semibold text-heading">{v.org_name || v.user_name} <span className="font-normal text-muted">{v.org_name ? `(company, requested by ${v.user_name})` : '(individual)'}</span></p>
                   <p className="text-sm text-muted">{v.user_email} · {when(v.created_at)}</p>
-                  <p className="mt-2 text-sm">RERA <strong>{v.details.reraNumber}</strong>{v.details.reraState ? ` · ${v.details.reraState}` : ''}</p>
-                  {v.document_url && <a href={assetUrl(v.document_url)} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-sm text-primary"><FileText className="h-4 w-4" /> View certificate</a>}
+                  {v.kind === 'property' ? <p className="mt-2 text-sm"><strong>{v.details.document}</strong> for {v.details.title}</p> : <p className="mt-2 text-sm">RERA <strong>{v.details.reraNumber}</strong>{v.details.reraState ? ` · ${v.details.reraState}` : ''}</p>}
+                  {v.document_url && <a href={assetUrl(v.document_url)} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-sm text-primary"><FileText className="h-4 w-4" /> View file</a>}
                   {v.review_note && <p className="mt-1 text-sm text-muted">Note: {v.review_note}</p>}
                 </div>
                 <Pill tone={{ pending: 'amber', approved: 'green', rejected: 'red' }[v.status]}>{v.status}</Pill>
@@ -47,7 +47,7 @@ function Verifications() {
           ))}
         </div>
       )}
-      <p className="mt-4 text-xs text-muted">Check the number on the state RERA portal before approving.</p>
+      <p className="mt-4 text-xs text-muted">Check a RERA number on the state portal before approving. For a property paper, match the owner's name and address with the listing, and reject it if an Aadhaar number is visible.</p>
     </>
   );
 }
@@ -124,7 +124,7 @@ function Audit() {
 }
 
 const PAGES = {
-  verifications: { title: 'RERA verification', subtitle: 'Approve verified badges for agents, brokers and companies.', C: Verifications },
+  verifications: { title: 'Verification papers', subtitle: 'RERA badges for agents and companies, and ownership papers for listings.', C: Verifications },
   reports: { title: 'Reported listings', subtitle: 'Listings visitors flagged as wrong, sold or fraudulent.', C: Reports },
   audit: { title: 'Audit log', subtitle: 'Sign-ins, listing reviews, lead access and account changes.', C: Audit },
 };

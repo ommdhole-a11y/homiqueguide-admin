@@ -176,6 +176,7 @@ const qs = (params = {}) => {
 export const admin = {
   get: (path, params) => request(`/admin${path}${qs(params)}`),
   post: (path, body) => request(`/admin${path}`, { method: 'POST', body: JSON.stringify(body || {}) }),
+  put: (path, body) => request(`/admin${path}`, { method: 'PUT', body: JSON.stringify(body || {}) }),
   patch: (path, body) => request(`/admin${path}`, { method: 'PATCH', body: JSON.stringify(body || {}) }),
 };
 

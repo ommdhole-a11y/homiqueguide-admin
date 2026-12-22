@@ -11,9 +11,10 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft, ArrowRight, Check, ImagePlus, FileText, Trash2, ChevronLeft, ChevronRight, Send, MapPin, ExternalLink, Info, Star,
-  LocateFixed, EyeOff, Globe,
+  LocateFixed, EyeOff, Globe, Sparkles,
 } from 'lucide-react';
 import { Alert, Badge, Button, Checkbox, Chips, Field, Loading, Select, Spinner, TextArea, TextInput, cls, useAction } from './ui';
+import { enhancePhoto } from './enhance';
 import {
   AMENITIES, AREA_UNITS, CATEGORY_LABELS, CONFIGURATIONS, PROJECT_STATUS_LABELS, PURPOSE_HINTS, PURPOSE_LABELS, STATE, TYPE_LABELS,
   inr, priceText, thumbOf,
@@ -24,8 +25,8 @@ import {
 export const STEPS = ['Basics', 'Details & price', 'Photos', 'More (optional)', 'Review'];
 const REVIEW = 4;
 // Where each field lives, so a save error opens the step that shows it.
-const BASICS = ['purpose', 'category', 'type', 'city', 'locality', 'builderName', 'organizationId'];
-const MORE = ['description', 'amenities', 'superArea', 'balconies', 'propertyAge', 'facing', 'totalUnits', 'totalTowers', 'projectArea',
+const BASICS = ['purpose', 'transactionType', 'category', 'type', 'city', 'locality', 'builderName', 'organizationId'];
+const MORE = ['description', 'amenities', 'ownership', 'otherRooms', 'superArea', 'balconies', 'propertyAge', 'facing', 'totalUnits', 'totalTowers', 'projectArea',
   'address', 'pincode', 'latitude', 'longitude', 'contactName', 'contactPhone', 'whatsappPhone', 'videoUrl'];
 function stepOfField(k, { isProject, isRent }) {
   if (BASICS.includes(k)) return 0;
@@ -37,6 +38,16 @@ function stepOfField(k, { isProject, isRent }) {
 const BHK_CHOICES = [{ value: '0', label: '1 RK' }, { value: '1', label: '1' }, { value: '2', label: '2' }, { value: '3', label: '3' }, { value: '4', label: '4' }, { value: '5', label: '5+' }];
 const TENANT_CHOICES = [{ value: 'any', label: 'Anyone' }, { value: 'family', label: 'Family' }, { value: 'bachelors', label: 'Bachelors' }, { value: 'company', label: 'Company' }];
 const MAX_PHOTOS = 30;
+// Indian buyers ask this first: a fresh booking from the builder, or resale.
+const TRANSACTION_CHOICES = [
+  ['new', 'New booking', 'First sale, from builder or first owner'],
+  ['resale', 'Resale', 'Owned before, now being sold again'],
+];
+const OWNERSHIP_CHOICES = [
+  { value: '', label: 'Not specified' }, { value: 'freehold', label: 'Freehold' }, { value: 'leasehold', label: 'Leasehold' },
+  { value: 'cooperative', label: 'Co-operative society' }, { value: 'poa', label: 'Power of attorney' },
+];
+const OTHER_ROOMS = ['Pooja room', 'Study room', 'Servant room', 'Store room'];
 
 const EMPTY = {
   purpose: 'sale', category: 'residential', type: 'Apartment', title: '', organizationId: '', builderName: '',
@@ -48,10 +59,11 @@ const EMPTY = {
   amenities: [], description: '', videoUrl: '',
   contactName: '', contactPhone: '', whatsappPhone: '',
   availableFrom: '', preferredTenants: '',
+  transactionType: '', ownership: '', coveredParking: '', openParking: '', otherRooms: [],
 };
 const NUMBERS = [
   'bhk', 'bathrooms', 'balconies', 'floorNo', 'totalFloors', 'carpetArea', 'areaMax', 'superArea', 'plotArea', 'price', 'priceMax',
-  'maintenance', 'deposit', 'latitude', 'longitude', 'totalUnits', 'totalTowers', 'projectArea',
+  'maintenance', 'deposit', 'coveredParking', 'openParking', 'latitude', 'longitude', 'totalUnits', 'totalTowers', 'projectArea',
 ];
 
 const fromListing = (p) => {
@@ -150,12 +162,32 @@ function MediaList({ items, onChange, disabled, fileUrl }) {
   );
 }
 
+// Two ready descriptions from the saved details. The owner reads and edits.
+function AiWriter({ write, onUse }) {
+  const a = useAction();
+  const [d, setD] = useState(null);
+  return (
+    <div className="rounded-2xl bg-primary-light/50 p-4 ring-1 ring-primary/10">
+      <button type="button" className="btn-outline" disabled={a.busy} onClick={async () => { const r = await a.run(write); if (r) setD(r); }}>{a.busy ? <Spinner /> : <Sparkles className="h-4 w-4" />} Write it for me</button>
+      <p className="mt-2 text-xs text-muted">Uses only the details you filled. Read it once before you use it.</p>
+      {a.error && <p className="mt-2 text-[13px] text-danger">{a.error}</p>}
+      {d && ['english', 'hinglish'].map((k) => (
+        <div key={k} className="mt-3 rounded-xl bg-white p-3 text-sm">
+          <p className="whitespace-pre-line">{d[k]}</p>
+          <button type="button" className="mt-2 text-sm font-semibold text-primary" onClick={() => onUse(d[k])}>Use {k === 'english' ? 'English' : 'Hinglish'}</button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 // Uploads one file at a time (keeps the single-core server responsive) and
 // reports progress. Every photo is converted to WebP on the server.
-function Uploader({ label, accept, use, upload, onUploaded, disabled, hint, max = Infinity }) {
+function Uploader({ enhance = false, label, accept, use, upload, onUploaded, disabled, hint, max = Infinity }) {
   const ref = useRef(null);
   const [busy, setBusy] = useState(0);
   const [errs, setErrs] = useState([]);
+  const [improve, setImprove] = useState(true);
   const pick = async (files) => {
     setErrs([]);
     const list = [...files].slice(0, max);
@@ -165,7 +197,7 @@ function Uploader({ label, accept, use, upload, onUploaded, disabled, hint, max 
     const failed = skipped > 0 ? [`${skipped} file(s) skipped: the limit is ${MAX_PHOTOS} photos.`] : [];
     for (const f of list) {
       try {
-        done.push(await upload(f, use));
+        done.push(await upload(enhance && improve ? await enhancePhoto(f) : f, use));
       } catch (e) {
         failed.push(`${f.name}: ${e.message}`);
       }
@@ -187,6 +219,7 @@ function Uploader({ label, accept, use, upload, onUploaded, disabled, hint, max 
         {hint && <span className="text-xs text-muted">{hint}</span>}
         <input ref={ref} type="file" accept={accept} multiple className="sr-only" onChange={(e) => pick(e.target.files)} disabled={disabled || busy > 0} />
       </label>
+      {enhance && <label className="mt-2 flex items-center gap-2 text-[13px] text-body"><input type="checkbox" className="h-4 w-4 accent-[#6633EC]" checked={improve} onChange={(e) => setImprove(e.target.checked)} /> Fix dark photos and make files smaller. Only the light changes.</label>}
       {errs.map((e) => <p key={e} className="mt-2 text-[13px] text-danger">{e}</p>)}
     </div>
   );
@@ -358,6 +391,24 @@ export default function ListingForm({ adapter, mode = 'owner', id, step: rawStep
                   ))}
                 </div>
               </Field>
+              {v.purpose === 'sale' && (
+                <Field label="New booking or resale?" hint="Shown on your listing.">
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {TRANSACTION_CHOICES.map(([t, label, hint]) => (
+                      <button
+                        type="button"
+                        key={t}
+                        onClick={() => set('transactionType')(t)}
+                        aria-pressed={v.transactionType === t}
+                        className={`rounded-2xl p-3 text-left transition ${v.transactionType === t ? 'bg-primary-light ring-2 ring-primary' : 'bg-white ring-1 ring-slate-200 hover:ring-primary/40'}`}
+                      >
+                        <span className={`block font-bold ${v.transactionType === t ? 'text-primary' : 'text-heading'}`}>{label}</span>
+                        <span className="mt-0.5 block text-xs text-muted">{hint}</span>
+                      </button>
+                    ))}
+                  </div>
+                </Field>
+              )}
               <Field label="Property category"><Chips options={meta.categories} value={v.category} onChange={set('category')} labels={CATEGORY_LABELS} /></Field>
               <Field label="Property type"><Chips options={types} value={v.type} onChange={set('type')} labels={TYPE_LABELS} /></Field>
               {isProject && (
@@ -453,9 +504,21 @@ export default function ListingForm({ adapter, mode = 'owner', id, step: rawStep
                       <Select id="poss" value={v.possession} onChange={set('possession')} options={[{ value: '', label: 'Choose…' }, { value: 'ready', label: 'Ready to move' }, { value: 'under_construction', label: 'Under construction' }]} />
                     </Field>
                   )}
+                  {!isRent && !isLand && v.possession === 'under_construction' && (
+                    <Field id="psdate" label="Expected possession (month)" error={err('possessionDate')}>
+                      <TextInput id="psdate" type="month" value={v.possessionDate} onChange={(e) => set('possessionDate')(e.target.value)} error={err('possessionDate')} min="2000-01" max="2099-12" />
+                    </Field>
+                  )}
                 </div>
                 <div className="mt-3"><Checkbox id="neg" checked={Boolean(v.priceNegotiable)} onChange={set('priceNegotiable')}>{isRent ? 'Rent is negotiable' : 'Price is negotiable'}</Checkbox></div>
               </div>
+
+              {!isLand && (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <NumberInput id="cpark" label="Covered parking" value={v.coveredParking} onChange={set('coveredParking')} error={err('coveredParking')} max="50" hint="Basement, stilt or garage. 0 if none." />
+                  <NumberInput id="opark" label="Open parking" value={v.openParking} onChange={set('openParking')} error={err('openParking')} max="50" hint="0 if none." />
+                </div>
+              )}
 
               {isRent && (
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -480,6 +543,7 @@ export default function ListingForm({ adapter, mode = 'owner', id, step: rawStep
                 <p className="mb-3 text-[13px] text-muted">Add at least one. Listings with 5 or more bright photos of every room get far more enquiries. The first photo is the cover.</p>
                 {images.length > 0 && <div className="mb-3"><MediaList items={images} fileUrl={adapter.fileUrl} onChange={(list, local) => replaceKind('image', list, local)} disabled={readOnly} /></div>}
                 <Uploader
+                  enhance
                   label="Add photos"
                   hint="JPG, PNG or WebP up to 15 MB each. Never cropped, saved as WebP automatically."
                   accept="image/jpeg,image/png,image/webp,image/avif"
@@ -504,6 +568,7 @@ export default function ListingForm({ adapter, mode = 'owner', id, step: rawStep
               <Field id="desc" label="Description" error={err('description')} hint={`${v.description.length} / 5000. Leave empty and we write a short one from your details. ${isProject ? 'Describe the towers, clubhouse, location advantages, bank approvals and payment plans.' : 'Describe the layout, light, nearby schools, transport and what makes it special.'}`}>
                 <TextArea id="desc" value={v.description} onChange={(e) => set('description')(e.target.value)} className="min-h-[120px]" maxLength={5000} />
               </Field>
+              {adapter.describe && !isNew && !readOnly && <AiWriter write={async () => { if (listing?.state === 'draft') await adapter.update(id, toPayload(v)); return adapter.describe(id); }} onUse={set('description')} />}
               <Field label={isProject ? 'Project amenities' : 'Amenities'}>
                 <Chips multiple options={AMENITIES} value={v.amenities} onChange={set('amenities')} />
               </Field>
@@ -525,7 +590,17 @@ export default function ListingForm({ adapter, mode = 'owner', id, step: rawStep
                     <Select id="facing" value={v.facing} onChange={set('facing')} options={meta.facing.map((f) => ({ value: f, label: f ? f.replace(/(^|-)\w/g, (c) => c.toUpperCase()) : 'Not specified' }))} />
                   </Field>
                   {!isRent && <NumberInput id="maint" label="Maintenance per month (₹)" value={v.maintenance} onChange={set('maintenance')} error={err('maintenance')} />}
+                  {v.purpose === 'sale' && (
+                    <Field id="own" label="Ownership">
+                      <Select id="own" value={v.ownership} onChange={set('ownership')} options={OWNERSHIP_CHOICES} />
+                    </Field>
+                  )}
                 </div>
+              )}
+              {!isProject && v.category === 'residential' && (
+                <Field label="Other rooms" hint="Pick any that the home has.">
+                  <Chips multiple options={OTHER_ROOMS} value={v.otherRooms} onChange={set('otherRooms')} />
+                </Field>
               )}
               {isProject && (
                 <div className="grid gap-4 sm:grid-cols-4">
