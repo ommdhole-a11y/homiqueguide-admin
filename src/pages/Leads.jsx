@@ -32,6 +32,7 @@ const SOURCE = {
   property_enquiry: 'Enquiry form',
   site_visit_request: 'Visit request',
   whatsapp_click: 'WhatsApp click',
+  whatsapp_bot: 'WhatsApp bot',
   call_click: 'Call click',
   channel_partner: 'Channel partner',
   contact: 'Contact form',
@@ -41,7 +42,7 @@ const SOURCE = {
   social: 'Social media',
   voice: 'Voice listing',
 };
-const SOURCE_ICON = { whatsapp_click: MessageCircle, call_click: Phone, site_visit_request: CalendarCheck };
+const SOURCE_ICON = { whatsapp_click: MessageCircle, whatsapp_bot: MessageCircle, call_click: Phone, site_visit_request: CalendarCheck };
 const INTEREST = { buying: 'Buying', selling: 'Selling', renting: 'Renting', investing: 'Investing' };
 const KIND = {
   created: 'Lead created', note: 'Note', call: 'Call', whatsapp: 'WhatsApp', email: 'Email', meeting: 'Meeting',
@@ -68,7 +69,7 @@ function Thumb({ property, size = 'h-14 w-20' }) {
 
 function SourceBadge({ source }) {
   const Icon = SOURCE_ICON[source] || Inbox;
-  const tone = source === 'whatsapp_click' ? 'bg-emerald-50 text-emerald-700' : source === 'call_click' ? 'bg-sky-50 text-sky-700' : 'bg-slate-100 text-body';
+  const tone = source === 'whatsapp_click' || source === 'whatsapp_bot' ? 'bg-emerald-50 text-emerald-700' : source === 'call_click' ? 'bg-sky-50 text-sky-700' : 'bg-slate-100 text-body';
   return (
     <span className={`badge inline-flex items-center gap-1 ${tone}`}>
       <Icon className="h-3 w-3" /> {SOURCE[source] || source}
