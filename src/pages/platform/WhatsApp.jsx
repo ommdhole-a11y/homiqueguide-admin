@@ -1,7 +1,7 @@
 // WhatsApp messages we start: automatic ones, bulk sending from Excel, message
 // texts (Meta approves each one) and what was sent.
 import { useState } from 'react';
-import { Download, FileSpreadsheet, RefreshCw, Send, Upload } from 'lucide-react';
+import { Check, Download, FileSpreadsheet, MessageCircle, RefreshCw, Send, Upload } from 'lucide-react';
 import Topbar from '../../components/Topbar';
 import { admin } from '../../lib/api';
 import { useAdminLoad, Tabs, Pill, Empty, ErrorText, when } from './shared';
@@ -13,8 +13,8 @@ const KINDS = {
   package: ['Unfinished package', 'A package opened but not bought within 1 hour.'],
   weekly: ['Weekly messages', 'Fun, short messages like Zomato: Tuesday, Thursday and Saturday.'],
 };
-const TONE = { queued: 'gray', sending: 'gray', sent: 'blue', delivered: 'blue', read: 'green', failed: 'red', expired: 'amber', cancelled: 'gray', APPROVED: 'green', PENDING: 'amber', REJECTED: 'red', NOT_SENT: 'gray' };
-const LABEL = { NOT_SENT: 'not sent to Meta', PENDING: 'Meta is checking', APPROVED: 'approved', REJECTED: 'rejected', queued: 'waiting' };
+const TONE = { opened: 'green', queued: 'gray', sending: 'gray', sent: 'blue', delivered: 'blue', read: 'green', failed: 'red', expired: 'amber', cancelled: 'gray', APPROVED: 'green', PENDING: 'amber', REJECTED: 'red', NOT_SENT: 'gray' };
+const LABEL = { NOT_SENT: 'not sent to Meta', PENDING: 'Meta is checking', APPROVED: 'approved', REJECTED: 'rejected', queued: 'waiting', opened: 'opened by you' };
 const Status = ({ s }) => <Pill tone={TONE[s] || 'gray'}>{LABEL[s] || s.toLowerCase()}</Pill>;
 const nice = (name) => name.replace(/^hgc?_/, '').replace(/_[a-z0-9]{8}$/, '').replace(/_/g, ' ');
 const HELP = {
@@ -57,8 +57,15 @@ function Automatic({ d, reload }) {
     <div className="space-y-6">
       {note}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Num label="people agreed to get messages" value={d.people} /><Num label="messages waiting" value={d.waiting} /><Num label={`sent this month (limit ${d.settings.monthlyMax.toLocaleString('en-IN')})`} value={d.use.month} /><Num label="people who said STOP" value={d.stopped} />
+        <Num label="people agreed to get messages" value={d.people} /><Num label="messages waiting" value={d.waiting} />{d.settings.mode === 'free' ? <Num label={`free replies used this month, bot included (of ${d.free.limit.toLocaleString('en-IN')})`} value={d.free.used} /> : <Num label={`sent this month (limit ${d.settings.monthlyMax.toLocaleString('en-IN')})`} value={d.use.month} />}<Num label="people who said STOP" value={d.stopped} />
       </div>
+      <section className="card p-5">
+        <h2 className="font-semibold text-heading">Cost</h2>
+        {[['free', 'Free only', 'Messages go only to people who wrote to us on WhatsApp in the last 24 hours. Meta charges nothing.'], ['paid', 'Paid', 'Messages go to everyone who agreed. Meta charges for each delivered one, and needs a payment method.']].map(([v, label, text]) => (
+          <label key={v} className="mt-3 flex cursor-pointer items-start gap-3"><input type="radio" name="mode" className="mt-1 h-4 w-4 accent-[#6633EC]" checked={s.mode === v} onChange={() => setS({ ...s, mode: v })} /><span><span className="block font-semibold text-heading">{label}</span><span className="text-sm text-muted">{text}</span></span></label>
+        ))}
+        {s.mode === 'free' && <button className="btn-primary mt-4" disabled={busy} onClick={() => act(() => admin.put('/whatsapp/settings', s), 'Saved.')}>Save</button>}
+      </section>
       <section className="card divide-y divide-slate-100">
         {Object.entries(KINDS).map(([k, [label, text]]) => (
           <label key={k} className="flex cursor-pointer items-center gap-4 px-5 py-4">
@@ -68,7 +75,7 @@ function Automatic({ d, reload }) {
           </label>
         ))}
       </section>
-      <section className="card p-5">
+      {s.mode === 'paid' && <section className="card p-5">
         <h2 className="font-semibold text-heading">Limits</h2>
         <p className="mt-1 text-sm text-muted">Every delivered message is charged by Meta. Sending stops by itself at these limits. One person gets at most 1 message a day and 4 a week, between 9 AM and 8 PM.</p>
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
@@ -77,7 +84,7 @@ function Automatic({ d, reload }) {
           <label className="text-sm">Most messages in a month<input type="number" min="0" className="input-field mt-1" value={s.monthlyMax} onChange={(e) => setS({ ...s, monthlyMax: Number(e.target.value) })} /></label>
         </div>
         <button className="btn-primary mt-4" disabled={busy} onClick={() => act(() => admin.put('/whatsapp/settings', s), 'Saved.')}>Save</button>
-      </section>
+      </section>}
     </div>
   );
 }
@@ -128,6 +135,52 @@ function sample() {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
+const FIRST_TEXT = 'Namaste {name}, HomiqueGuide se bol rahe hain.\n\nGhar dhoondhna ho ya apni property free mein list karni ho, dono yahan ho jata hai: https://homiqueguide.com\n\nAur message nahi chahiye to STOP likh dijiye.';
+const PAGE = 50;
+// Free: each chat opens in the staff member's own WhatsApp with the text filled in.
+function ByHand({ list, consent, consentNote }) {
+  const [text, setText] = useState(FIRST_TEXT);
+  const [done, setDone] = useState({});
+  const [show, setShow] = useState(PAGE);
+  const [err, setErr] = useState('');
+  const opened = (c) => done[c.phone] || c.openedAt;
+  const ok = consent && consentNote.trim().length >= 5 && text.trim().length >= 10;
+  const link = (c) => `https://wa.me/${c.phone.slice(1)}?text=${encodeURIComponent(text.replace(/\{name\}/g, c.name.trim().split(/\s+/)[0] || 'ji'))}`;
+  const open = async (c) => {
+    setErr('');
+    setDone((x) => ({ ...x, [c.phone]: true }));
+    try {
+      await admin.post('/whatsapp/by-hand', { phone: c.phone, name: c.name, consent, consentNote });
+    } catch (e) {
+      setErr(`${c.phone}: ${e.message}`);
+    }
+  };
+  return (
+    <section className="card p-5">
+      <h2 className="font-semibold text-heading">3. Write the message and send</h2>
+      <p className="mt-1 text-sm text-muted">Press Open: the chat opens in your WhatsApp with this message filled in, and you press send there. It is free. Send slowly, about 20 to 30 new people a day, or WhatsApp may block the number.</p>
+      <label className="mt-3 block text-sm">Message<textarea className="input-field mt-1 min-h-[150px]" maxLength={900} value={text} onChange={(e) => setText(e.target.value)} /></label>
+      <p className="mt-1 text-xs text-muted">{'{name}'} becomes the person's first name.</p>
+      {err && <div className="mt-3"><ErrorText>{err}</ErrorText></div>}
+      {!list.length ? <p className="mt-4 text-sm text-muted">Upload a file to see the numbers here.</p> : (
+        <>
+          <p className="mt-4 text-sm font-semibold text-heading" role="status">{list.filter(opened).length} of {list.length} opened{!ok && '. Tick the permission box and write where they agreed to start.'}</p>
+          <ul className="mt-2 divide-y divide-slate-100 rounded-xl border border-slate-200">
+            {list.slice(0, show).map((c) => (
+              <li key={c.phone} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+                <span className="min-w-0 flex-1 truncate"><span className="font-semibold text-heading">{c.name || 'No name'}</span> <span className="text-muted">{c.phone}</span></span>
+                {opened(c) && <span className="inline-flex items-center gap-1 text-emerald-700"><Check className="h-4 w-4" /> Opened</span>}
+                {ok ? <a className={`${opened(c) ? 'btn-secondary' : 'btn-primary'} inline-flex items-center gap-2`} href={link(c)} target="_blank" rel="noreferrer" onClick={() => open(c)}><MessageCircle className="h-4 w-4" /> {opened(c) ? 'Open again' : 'Open'}</a> : <button className="btn-secondary" disabled>Open</button>}
+              </li>
+            ))}
+          </ul>
+          {list.length > show && <button className="btn-secondary mt-3" onClick={() => setShow(show + PAGE)}>Show more</button>}
+        </>
+      )}
+    </section>
+  );
+}
+
 function Bulk({ d, reload, goTexts }) {
   const { act, busy, note } = useAct(reload);
   const [file, setFile] = useState(null);
@@ -135,6 +188,7 @@ function Bulk({ d, reload, goTexts }) {
   const [check, setCheck] = useState(null);
   const [err, setErr] = useState('');
   const [f, setF] = useState({ name: '', template: '', consent: false, consentNote: '' });
+  const free = d.settings.mode === 'free';
   const ready = d.templates.filter((t) => t.campaign);
   const chosen = ready.find((t) => t.name === f.template);
   const read = async (picked) => {
@@ -179,7 +233,7 @@ function Bulk({ d, reload, goTexts }) {
           </div>
         )}
       </section>
-      <section className="card p-5">
+      {!free && <section className="card p-5">
         <h2 className="font-semibold text-heading">2. Choose the message</h2>
         {!ready.length ? <p className="mt-2 text-sm text-muted">No message is approved by Meta yet. <button type="button" className="font-semibold text-primary" onClick={goTexts}>Open message texts</button></p> : (
           <div className="mt-3 grid gap-4 lg:grid-cols-2">
@@ -191,14 +245,15 @@ function Bulk({ d, reload, goTexts }) {
             {chosen && <Bubble>{chosen.body.replace('{{1}}', check?.sample[0]?.name.split(' ')[0] || 'Rahul')}</Bubble>}
           </div>
         )}
-      </section>
+      </section>}
       <section className="card p-5">
-        <h2 className="font-semibold text-heading">3. Permission and send</h2>
+        <h2 className="font-semibold text-heading">{free ? '2. Permission' : '3. Permission and send'}</h2>
         <p className="mt-1 text-sm text-muted">WhatsApp allows messages only to people who agreed to hear from HomiqueGuide. If people who did not agree block or report you, Meta can switch off this number, and the bot stops with it.</p>
         <label className="mt-3 flex items-start gap-2.5 text-sm"><input type="checkbox" className="mt-0.5 h-4 w-4 accent-[#6633EC]" checked={f.consent} onChange={(e) => setF({ ...f, consent: e.target.checked })} /> Everyone in this file agreed to get WhatsApp messages from HomiqueGuide.</label>
         <label className="mt-3 block text-sm">Where did they agree?<input className="input-field mt-1" maxLength={200} placeholder="Form at our Pune property expo, 12 December" value={f.consentNote} onChange={(e) => setF({ ...f, consentNote: e.target.value })} /></label>
-        <button className="btn-primary mt-4 inline-flex items-center gap-2" disabled={busy || !check?.good || !f.template || f.name.trim().length < 3 || !f.consent || f.consentNote.trim().length < 5} onClick={send}><Send className="h-4 w-4" /> Send to {check?.good || 0} people</button>
+        {!free && <button className="btn-primary mt-4 inline-flex items-center gap-2" disabled={busy || !check?.good || !f.template || f.name.trim().length < 3 || !f.consent || f.consentNote.trim().length < 5} onClick={send}><Send className="h-4 w-4" /> Send to {check?.good || 0} people</button>}
       </section>
+      {free && <ByHand key={file?.name} list={check?.list || []} consent={f.consent} consentNote={f.consentNote} />}
     </div>
   );
 }
@@ -284,7 +339,8 @@ export default function WhatsApp() {
         {!d ? (error ? <ErrorText>{error}</ErrorText> : <Empty>Loading…</Empty>) : (
           <>
             {note}
-            {!d.health.ready && (
+            {d.settings.mode === 'free' && <p className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-900"><strong>Free mode is on.</strong> No paid message is sent. Automatic messages go only to people who wrote to us in the last 24 hours.</p>}
+            {d.settings.mode !== 'free' && !d.health.ready && (
               <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900" role="alert">
                 <p className="font-semibold">{d.ready ? 'WhatsApp does not let us send these messages yet. They wait in line until this is fixed:' : 'WhatsApp is not set up on this server.'}</p>
                 <ul className="mt-2 list-disc space-y-1 pl-5">{d.health.problems.map((p) => <li key={p.code}>{HELP[p.code] || p.text}</li>)}</ul>
