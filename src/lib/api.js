@@ -85,6 +85,9 @@ export const api = {
   updateLead: (id, data) =>
     request(`/leads/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
 
+  getAssignees: (q = '') => request(`/leads/assignees?q=${encodeURIComponent(q)}`),
+  assignLeads: (ids, userId) => request('/leads/assign', { method: 'POST', body: JSON.stringify({ ids, userId }) }),
+
   deleteLead: (id) => request(`/leads/${id}`, { method: 'DELETE' }),
 
   getFaqs: (region) => {

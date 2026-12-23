@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Search, Filter, Building2, MapPin, Phone, MessageCircle, Mail, ExternalLink, AlarmClock, CalendarCheck,
-  Users, Inbox, Home, StickyNote, Eye, UserRound,
+  Users, Inbox, Home, StickyNote, Eye, UserRound, Download, UserPlus, Check, Briefcase, MoreHorizontal, Loader2,
 } from 'lucide-react';
 import Topbar from '../components/Topbar';
 import Modal from '../components/Modal';
@@ -36,6 +36,9 @@ const SOURCE = {
   call_click: 'Call click',
   channel_partner: 'Channel partner',
   contact: 'Contact form',
+  dealers: 'Dealer / builder form',
+  visit_booking: 'Visit booking',
+  whatsapp: 'WhatsApp bot',
   walk_in: 'Walk-in',
   phone: 'Phone call',
   referral: 'Referral',
@@ -43,6 +46,42 @@ const SOURCE = {
   voice: 'Voice listing',
 };
 const SOURCE_ICON = { whatsapp_click: MessageCircle, whatsapp_bot: MessageCircle, call_click: Phone, site_visit_request: CalendarCheck };
+// Tabs. The server puts every lead in exactly one group.
+const GROUPS = [
+  { key: 'all', label: 'All leads', icon: Users, hint: 'Every enquiry from every place.' },
+  { key: 'property', label: 'Property', icon: Home, hint: 'Enquiry form, visit request, or a Call / WhatsApp tap on a property page.' },
+  { key: 'whatsapp', label: 'WhatsApp', icon: MessageCircle, hint: 'People who chatted with the WhatsApp bot.' },
+  { key: 'contact', label: 'Contact form', icon: Mail, hint: 'Messages from the Contact us page.' },
+  { key: 'dealers', label: 'Dealers / Builders', icon: Briefcase, hint: 'Messages from the For Dealers / Builders page.' },
+  { key: 'other', label: 'Other', icon: MoreHorizontal, hint: 'Channel partners, referrals and leads added by hand.' },
+];
+
+// A spreadsheet runs a cell that starts with = + - @, so those are made plain
+// text. Phones get spaces, or Excel turns them into 9.18E+11.
+const cell = (v) => {
+  let s = String(v ?? '');
+  if (/^[=+\-@\t\r]/.test(s) && !/^\+[\d ]+$/.test(s)) s = `'${s}`;
+  return `"${s.replace(/"/g, '""')}"`;
+};
+const phoneText = (p) => String(p || '').replace(/^\+91(\d{5})(\d{5})$/, '+91 $1 $2').replace(/^(\+\d{2})(\d{4})(\d+)$/, '$1 $2 $3');
+function downloadLeads(rows, name) {
+  const cols = [
+    ['Name', (l) => l.name], ['Phone', (l) => phoneText(l.phone)], ['Email', (l) => l.email],
+    ['Lead type', (l) => GROUPS.find((g) => g.key === l.group)?.label], ['Source', (l) => SOURCE[l.source] || l.source],
+    ['Interest', (l) => INTEREST[l.interest] || l.interest], ['Status', (l) => l.status], ['Assigned to', (l) => l.assignedName],
+    ['Property', (l) => l.property?.title || l.projectName], ['Property place', (l) => place(l.property)], ['Property price', (l) => (l.property ? priceText(l.property) : '')],
+    ['Lister', (l) => l.listerName], ['Property link', (l) => (l.property?.status === 'Active' ? siteUrl(l.property) : '')],
+    ['Budget', (l) => l.budget], ['Message', (l) => l.message], ['Next follow-up', (l) => (l.nextFollowUpAt ? when(l.nextFollowUpAt) : '')],
+    ['Region', (l) => l.region], ['Received', (l) => when(l.createdAt)],
+  ];
+  const csv = [cols.map(([h]) => cell(h)).join(','), ...rows.map((l) => cols.map(([, f]) => cell(f(l))).join(','))].join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = `leads-${name}-${new Date().toLocaleDateString('en-CA')}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
 const INTEREST = { buying: 'Buying', selling: 'Selling', renting: 'Renting', investing: 'Investing' };
 const KIND = {
   created: 'Lead created', note: 'Note', call: 'Call', whatsapp: 'WhatsApp', email: 'Email', meeting: 'Meeting',
@@ -86,6 +125,49 @@ function StatCard({ icon: Icon, label, value, tone }) {
         <p className="text-sm text-muted">{label}</p>
       </div>
     </div>
+  );
+}
+
+function AssignModal({ leads, onClose, onDone }) {
+  const [q, setQ] = useState('');
+  const [people, setPeople] = useState(null);
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  useEffect(() => { if (leads) { setQ(''); setError(''); } }, [leads]);
+  useEffect(() => {
+    if (!leads) return undefined;
+    let on = true;
+    const t = setTimeout(() => api.getAssignees(q).then((r) => on && setPeople(r.data)).catch((e) => on && setError(e.message)), 200);
+    return () => { on = false; clearTimeout(t); };
+  }, [q, leads]);
+  const give = async (userId) => {
+    setBusy(userId || 'none'); setError('');
+    try { const r = await api.assignLeads(leads.map((l) => l.id), userId); onDone(r.data); } catch (e) { setError(e.message); } finally { setBusy(''); }
+  };
+  const now = leads?.length === 1 ? leads[0].assignedTo : '';
+  return (
+    <Modal isOpen={Boolean(leads)} onClose={onClose} title={leads?.length === 1 ? `Assign lead: ${leads[0].name}` : `Assign ${leads?.length || 0} leads`}>
+      <p className="mb-3 text-sm text-muted">The person gets a notification and sees the lead, with its phone number, in their own dashboard.</p>
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+        <input autoFocus className="input-field pl-10" placeholder="Search name, phone or email" aria-label="Search a person" value={q} onChange={(e) => setQ(e.target.value)} />
+      </div>
+      {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
+      <ul className="mt-3 max-h-80 space-y-1 overflow-y-auto">
+        {people?.map((u) => (
+          <li key={u.id}>
+            <button type="button" disabled={Boolean(busy)} onClick={() => give(u.id)} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-primary-light disabled:opacity-60">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-light text-sm font-bold text-primary">{(u.name || '?')[0].toUpperCase()}</span>
+              <span className="min-w-0 flex-1"><span className="block truncate font-semibold text-heading">{u.name}</span><span className="block truncate text-xs text-muted">{[u.phone, u.email].filter(Boolean).join(' · ')}</span></span>
+              <span className="badge bg-slate-100 capitalize text-body">{u.staff ? 'Our team' : (u.activeRole || 'member').replace('_', ' ')}</span>
+              {busy === u.id ? <Loader2 className="h-4 w-4 animate-spin text-primary" /> : now === u.id && <Check className="h-4 w-4 text-emerald-600" />}
+            </button>
+          </li>
+        ))}
+        {people && !people.length && <li className="py-6 text-center text-sm text-muted">No active account found.</li>}
+      </ul>
+      {leads?.some((l) => l.assignedTo) && <button type="button" disabled={Boolean(busy)} onClick={() => give('')} className="mt-3 text-sm font-semibold text-red-600 hover:underline">Remove the assigned person</button>}
+    </Modal>
   );
 }
 
@@ -201,6 +283,13 @@ export default function Leads() {
   const [interestFilter, setInterestFilter] = useState('All');
   const [error, setError] = useState('');
   const [openId, setOpenId] = useState(null);
+  const [group, setGroup] = useState('all');
+  const [assignedFilter, setAssignedFilter] = useState('All');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [picked, setPicked] = useState(() => new Set());
+  const [assigning, setAssigning] = useState(null);
+  useEffect(() => { setPicked(new Set()); }, [group, region, statusFilter, interestFilter, assignedFilter, from, to, search]);
 
   const load = async () => {
     try {
@@ -217,8 +306,14 @@ export default function Leads() {
   }, [region]);
 
   const inRegion = useMemo(() => filterByRegion(leads), [leads, filterByRegion]);
+  const inGroup = useMemo(() => (group === 'all' ? inRegion : inRegion.filter((l) => l.group === group)), [inRegion, group]);
+  const assignees = useMemo(() => [...new Map(inRegion.filter((l) => l.assignedTo).map((l) => [l.assignedTo, l.assignedName])).entries()], [inRegion]);
   const filtered = useMemo(() => {
-    let result = inRegion;
+    let result = inGroup;
+    if (assignedFilter === 'none') result = result.filter((l) => !l.assignedTo);
+    else if (assignedFilter !== 'All') result = result.filter((l) => l.assignedTo === assignedFilter);
+    if (from) result = result.filter((l) => toDate(l.createdAt) >= new Date(`${from}T00:00:00`));
+    if (to) result = result.filter((l) => toDate(l.createdAt) <= new Date(`${to}T23:59:59`));
     if (statusFilter !== 'All') result = result.filter((l) => l.status === statusFilter);
     if (interestFilter !== 'All') result = result.filter((l) => l.interest === interestFilter);
     if (search.trim()) {
@@ -232,14 +327,22 @@ export default function Leads() {
       );
     }
     return result;
-  }, [inRegion, statusFilter, interestFilter, search]);
+  }, [inGroup, statusFilter, interestFilter, assignedFilter, from, to, search]);
+  const chosen = filtered.filter((l) => picked.has(l.id));
+  const toggle = (id) => setPicked((s) => { const n = new Set(s); if (!n.delete(id)) n.add(id); return n; });
+  const applyAssigned = (rows) => {
+    const m = new Map(rows.map((r) => [r.id, r]));
+    setLeads((ls) => ls.map((l) => m.get(l.id) || l));
+    setAssigning(null); setPicked(new Set());
+  };
+  const Tab = GROUPS.find((g) => g.key === group);
 
   const stats = useMemo(() => ({
-    total: inRegion.length,
-    fresh: inRegion.filter((l) => l.status === 'New').length,
-    property: inRegion.filter((l) => l.property).length,
-    overdue: inRegion.filter(isOverdue).length,
-  }), [inRegion]);
+    total: inGroup.length,
+    fresh: inGroup.filter((l) => l.status === 'New').length,
+    unassigned: inGroup.filter((l) => !l.assignedTo).length,
+    overdue: inGroup.filter(isOverdue).length,
+  }), [inGroup]);
 
   const handleStatusChange = async (id, status) => {
     try {
@@ -252,15 +355,28 @@ export default function Leads() {
 
   return (
     <div>
-      <Topbar title="Leads Management" subtitle="Every enquiry, with the property it came from and how the lister is following up" />
+      <Topbar title="Leads Management" subtitle="Property, WhatsApp, contact form and dealer leads, each in its own tab" />
 
       <main className="p-8">
         {error && <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
 
+        <div role="tablist" aria-label="Lead type" className="mb-3 flex gap-2 overflow-x-auto pb-1">
+          {GROUPS.map(({ key, label, icon: Icon }) => {
+            const n = key === 'all' ? inRegion.length : inRegion.filter((l) => l.group === key).length;
+            const on = group === key;
+            return (
+              <button key={key} type="button" role="tab" aria-selected={on} onClick={() => setGroup(key)} className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${on ? 'bg-primary text-white shadow-md shadow-primary/25' : 'bg-white text-body ring-1 ring-slate-200 hover:text-primary hover:ring-primary/40'}`}>
+                <Icon className="h-4 w-4" /> {label} <span className={`rounded-full px-2 py-0.5 text-xs ${on ? 'bg-white/20' : 'bg-slate-100 text-muted'}`}>{n}</span>
+              </button>
+            );
+          })}
+        </div>
+        <p className="mb-6 text-sm text-muted">{Tab.hint}</p>
+
         <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard icon={Users} label="Total leads" value={stats.total} tone="bg-primary-light text-primary" />
+          <StatCard icon={Users} label={group === 'all' ? 'Total leads' : `${Tab.label} leads`} value={stats.total} tone="bg-primary-light text-primary" />
           <StatCard icon={Inbox} label="New, not contacted" value={stats.fresh} tone="bg-amber-50 text-amber-600" />
-          <StatCard icon={Home} label="From a property" value={stats.property} tone="bg-emerald-50 text-emerald-600" />
+          <StatCard icon={UserPlus} label="Not assigned yet" value={stats.unassigned} tone="bg-emerald-50 text-emerald-600" />
           <StatCard icon={AlarmClock} label="Follow-up overdue" value={stats.overdue} tone="bg-red-50 text-red-600" />
         </div>
 
@@ -279,13 +395,26 @@ export default function Leads() {
               <option value="All">All Interests</option>
               {LEAD_INTERESTS.map((i) => <option key={i} value={i}>{INTEREST[i] || i}</option>)}
             </select>
+            <select aria-label="Assigned to" value={assignedFilter} onChange={(e) => setAssignedFilter(e.target.value)} className="input-field w-auto py-2 text-sm">
+              <option value="All">Assigned: anyone</option>
+              <option value="none">Not assigned</option>
+              {assignees.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            </select>
+            <input type="date" aria-label="From date" title="From date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className="input-field w-auto py-2 text-sm" />
+            <input type="date" aria-label="To date" title="To date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className="input-field w-auto py-2 text-sm" />
           </div>
         </div>
 
-        <p className="mb-4 text-sm text-muted">
-          Showing {filtered.length} lead{filtered.length !== 1 ? 's' : ''}
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted">
+          {chosen.length > 0 && <strong className="text-primary">{chosen.length} selected · </strong>}Showing {filtered.length} lead{filtered.length !== 1 ? 's' : ''}
           {region !== 'All' ? ` in ${region}` : ''}
         </p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={!chosen.length} onClick={() => setAssigning(chosen)} title={chosen.length ? '' : 'Tick leads in the list first'} className="btn-secondary inline-flex items-center gap-2 text-sm disabled:cursor-not-allowed disabled:opacity-50"><UserPlus className="h-4 w-4" /> Assign{chosen.length ? ` (${chosen.length})` : ''}</button>
+            <button type="button" disabled={!filtered.length} onClick={() => downloadLeads(chosen.length ? chosen : filtered, group)} className="btn-primary inline-flex items-center gap-2 text-sm disabled:opacity-50"><Download className="h-4 w-4" /> Download {chosen.length ? `selected (${chosen.length})` : `(${filtered.length})`}</button>
+          </div>
+        </div>
 
         {!filtered.length ? (
           <div className="card p-10 text-center text-sm text-muted">No leads match your filters.</div>
@@ -294,13 +423,15 @@ export default function Leads() {
             <table className="w-full text-sm">
               <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-muted">
                 <tr>
-                  <th className="px-4 py-3">Lead</th>
-                  <th className="px-4 py-3">Property</th>
-                  <th className="px-4 py-3">Source</th>
-                  <th className="px-4 py-3">Follow-up</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Received</th>
-                  <th className="px-4 py-3" />
+                  <th className="w-10 py-3 pl-4"><input type="checkbox" aria-label="Select all" className="h-4 w-4 accent-primary" checked={chosen.length === filtered.length} onChange={() => setPicked(chosen.length === filtered.length ? new Set() : new Set(filtered.map((l) => l.id)))} /></th>
+                  <th className="px-3 py-3">Lead</th>
+                  <th className="px-3 py-3">{['contact', 'dealers', 'whatsapp'].includes(group) ? 'Message' : 'Property'}</th>
+                  <th className="px-3 py-3">Source</th>
+                  <th className="px-3 py-3">Follow-up</th>
+                  <th className="px-3 py-3">Assigned to</th>
+                  <th className="px-3 py-3">Status</th>
+                  <th className="px-3 py-3">Received</th>
+                  <th className="px-3 py-3" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -309,7 +440,8 @@ export default function Leads() {
                   const late = isOverdue(l);
                   return (
                     <tr key={l.id} className="cursor-pointer transition-colors hover:bg-primary-light/30" onClick={() => setOpenId(l.id)}>
-                      <td className="px-4 py-3">
+                      <td className="py-3 pl-4" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Select ${l.name}`} className="h-4 w-4 accent-primary" checked={picked.has(l.id)} onChange={() => toggle(l.id)} /></td>
+                      <td className="px-3 py-3">
                         <p className="font-semibold text-heading">{l.name}</p>
                         <p className="text-xs text-muted">{l.phone}</p>
                         <p className="mt-1 flex flex-wrap gap-1">
@@ -317,23 +449,23 @@ export default function Leads() {
                           <span className="badge bg-secondary-light text-secondary">{l.region}</span>
                         </p>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-3">
                         {p ? (
                           <div className="flex items-center gap-3">
                             <Thumb property={p} />
                             <div className="min-w-0">
-                              <p className="max-w-[240px] truncate font-medium text-heading">{p.title}</p>
+                              <p className="max-w-[180px] truncate font-medium text-heading">{p.title}</p>
                               <p className="flex items-center gap-1 text-xs text-muted"><MapPin className="h-3 w-3" /> {place(p) || 'No location'}</p>
                               <p className="text-xs font-semibold text-heading">{priceText(p)}</p>
                               {l.listerName && <p className="text-xs text-muted">By {l.listerName}</p>}
                             </div>
                           </div>
                         ) : (
-                          <span className="text-xs text-muted">{l.projectName ? `Project: ${l.projectName}` : 'General enquiry'}</span>
+                          <p className="line-clamp-3 max-w-[280px] whitespace-pre-wrap text-xs text-body">{l.projectName ? `Project: ${l.projectName}` : l.message || 'General enquiry'}</p>
                         )}
                       </td>
-                      <td className="px-4 py-3"><SourceBadge source={l.source} /></td>
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-3"><SourceBadge source={l.source} /></td>
+                      <td className="px-3 py-3">
                         {l.nextFollowUpAt ? (
                           <span className={`inline-flex items-center gap-1 text-xs ${late ? 'font-semibold text-red-600' : 'text-body'}`}>
                             <AlarmClock className="h-3.5 w-3.5" /> {when(l.nextFollowUpAt)}{late ? ' · overdue' : ''}
@@ -343,13 +475,16 @@ export default function Leads() {
                         )}
                         <p className="mt-1"><span className={`badge ${STAGE_STYLE[l.stage] || 'bg-slate-100 text-body'}`}>{l.stageLabel}</span></p>
                       </td>
-                      <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                      <td className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
+                        <button type="button" onClick={() => setAssigning([l])} className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${l.assignedName ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'border border-dashed border-slate-300 text-muted hover:border-primary hover:text-primary'}`}>{l.assignedName ? <UserRound className="h-3.5 w-3.5" /> : <UserPlus className="h-3.5 w-3.5" />} {l.assignedName || 'Assign'}</button>
+                      </td>
+                      <td className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
                         <select aria-label={`Status for ${l.name}`} className={`input-field w-auto py-1 text-xs font-medium ${STATUS_STYLE[l.status] || ''}`} value={l.status} onChange={(e) => handleStatusChange(l.id, e.target.value)}>
                           {LEAD_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
                         </select>
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-xs text-muted">{when(l.createdAt)}</td>
-                      <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                      <td className="whitespace-nowrap px-3 py-3 text-xs text-muted">{when(l.createdAt)}</td>
+                      <td className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
                         <div className="flex justify-end gap-1">
                           {l.phone && <a href={`tel:${l.phone}`} className="rounded-lg p-2 text-primary hover:bg-primary-light" title="Call"><Phone className="h-4 w-4" /></a>}
                           {l.phone && <a href={waLink(l.phone)} target="_blank" rel="noreferrer" className="rounded-lg p-2 text-emerald-600 hover:bg-emerald-50" title="WhatsApp"><MessageCircle className="h-4 w-4" /></a>}
@@ -364,6 +499,7 @@ export default function Leads() {
           </div>
         )}
       </main>
+      <AssignModal leads={assigning} onClose={() => setAssigning(null)} onDone={applyAssigned} />
       <LeadDetail id={openId} onClose={() => setOpenId(null)} />
     </div>
   );
