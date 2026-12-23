@@ -20,6 +20,7 @@ import {
   UserX,
   Percent,
   Gauge,
+  MessageCircle,
 } from 'lucide-react';
 import { admin } from '../lib/api';
 
@@ -37,6 +38,7 @@ const navItems = [
 
 // Marketplace (owner, agent and builder accounts). Counts come from /api/admin/overview.
 const platformItems = [
+  { to: '/whatsapp', label: 'WhatsApp messages', icon: MessageCircle },
   { to: '/moderation', label: 'Listing moderation', icon: ShieldCheck, count: 'pendingListings' },
   { to: '/members', label: 'Members', icon: UserCog },
   { to: '/verifications', label: 'Verification papers', icon: BadgeCheck, count: 'pendingVerifications' },

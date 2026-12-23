@@ -20,6 +20,7 @@ import Moderation from './pages/platform/Moderation';
 import Members from './pages/platform/Members';
 import Trust from './pages/platform/Trust';
 import Smart from './pages/platform/Smart';
+import WhatsApp from './pages/platform/WhatsApp';
 
 export default function App() {
   return (
@@ -56,6 +57,7 @@ export default function App() {
               <Route path="reports" element={<Trust page="reports" />} />
               {['usage', 'rera', 'packages', 'flagged', 'rates'].map((p) => <Route key={p} path={p} element={<Smart page={p} />} />)}
               <Route path="audit" element={<Trust page="audit" />} />
+              <Route path="whatsapp" element={<WhatsApp />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
