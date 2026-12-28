@@ -58,6 +58,8 @@ export const api = {
     }),
 
   me: () => request('/auth/me'),
+  changePassword: (currentPassword, newPassword) =>
+    request('/auth/password', { method: 'POST', body: JSON.stringify({ currentPassword, newPassword }) }),
 
   getDashboardStats: (region) => {
     const q = region && region !== 'All' ? `?region=${encodeURIComponent(region)}` : '';

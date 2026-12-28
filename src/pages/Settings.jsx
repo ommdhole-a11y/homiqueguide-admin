@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Save } from 'lucide-react';
 import Topbar from '../components/Topbar';
+import ChangePassword from '../components/ChangePassword';
 import { useRegion } from '../context/RegionContext';
 import { api } from '../lib/api';
 import { REGIONS } from '../data/constants';
@@ -170,6 +171,7 @@ export default function SettingsPage() {
             </div>
           </form>
         </div>
+        <ChangePassword />
       </main>
     </div>
   );
