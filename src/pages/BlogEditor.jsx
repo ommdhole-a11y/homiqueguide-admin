@@ -22,6 +22,7 @@ const empty = {
   date: new Date().toISOString().slice(0, 10),
   faqs: [],
 };
+const SITE = { India: 'homiqueguide.com', UK: 'uk.homiqueguide.com', US: 'us.homiqueguide.com' };
 const slugify = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 120);
 // Covers are shown at 16:9 everywhere on the site, so the image is cropped
 // to 16:9 from the centre (and scaled down to at most 1600 x 900) before upload.
@@ -86,7 +87,8 @@ export default function BlogEditor() {
   const navigate = useNavigate();
   const { region } = useRegion();
   const [form, setForm] = useState({ ...empty, region: region === 'All' ? 'India' : region });
-  const [categories, setCategories] = useState([]);
+  const [byRegion, setByRegion] = useState({});
+  const categories = byRegion[form.region] || [];
   const [slugTouched, setSlugTouched] = useState(Boolean(id));
   // Alt text follows the title until it is edited by hand.
   const [altTouched, setAltTouched] = useState(false);
@@ -99,7 +101,10 @@ export default function BlogEditor() {
   useEffect(() => {
     (id ? api.getPost(id) : api.getPosts('India'))
       .then((res) => {
-        setCategories(res.categories || []);
+        const lists = res.categoriesByRegion || { India: res.categories || [] };
+        setByRegion(lists);
+        // A new post for another site starts on that site's first topic.
+        if (!id) setForm((f) => ((lists[f.region] || []).some((c) => c.slug === f.category) ? f : { ...f, category: lists[f.region]?.[0]?.slug || '' }));
         if (id) {
           setForm({ ...empty, ...res.data });
           setAltTouched(Boolean(res.data.coverAlt) && res.data.coverAlt !== res.data.title);
@@ -113,6 +118,8 @@ export default function BlogEditor() {
       const next = { ...f, [key]: value };
       if (key === 'title' && !slugTouched) next.slug = slugify(value);
       if (key === 'title' && !altTouched) next.coverAlt = value;
+      // The sites have different topics.
+      if (key === 'region' && !(byRegion[value] || []).some((c) => c.slug === f.category)) next.category = byRegion[value]?.[0]?.slug || '';
       return next;
     });
     setFields((x) => ({ ...x, [key]: undefined }));
@@ -310,7 +317,7 @@ export default function BlogEditor() {
               </Field>
               <div className="rounded-lg bg-slate-50 p-3">
                 <p className="truncate text-sm font-medium text-[#1a0dab]">{form.metaTitle || form.title || 'Post title'}</p>
-                <p className="truncate text-xs text-emerald-700">homiqueguide.com/blog/{form.category}/{form.slug}</p>
+                <p className="truncate text-xs text-emerald-700">{SITE[form.region]}/blog/{form.category}/{form.slug}</p>
                 <p className="mt-1 line-clamp-2 text-xs text-muted">{form.metaDescription || form.excerpt || 'Summary shown in Google results.'}</p>
               </div>
             </section>

@@ -6,8 +6,7 @@ import DataTable from '../components/DataTable';
 import { useRegion } from '../context/RegionContext';
 import { api, assetUrl } from '../lib/api';
 
-// Live link only for the India site (the only region with a blog today).
-const SITE = { India: 'https://homiqueguide.com' };
+const SITE = { India: 'https://homiqueguide.com', UK: 'https://uk.homiqueguide.com', US: 'https://us.homiqueguide.com' };
 
 // Blog posts: list, search, filter by status, open the editor, delete.
 export default function BlogPosts() {
@@ -23,7 +22,7 @@ export default function BlogPosts() {
     try {
       const res = await api.getPosts(region);
       setPosts(res.data || []);
-      setCategories(res.categories || []);
+      setCategories(res.categoriesByRegion ? Object.values(res.categoriesByRegion).flat() : res.categories || []);
       setError('');
     } catch (err) {
       setError(err.message);
@@ -61,7 +60,7 @@ export default function BlogPosts() {
           </div>
           <div className="max-w-md">
             <p className="font-medium text-heading">{p.title}</p>
-            <p className="mt-0.5 text-xs text-muted">/blog/{p.category}/{p.slug}</p>
+            <p className="mt-0.5 text-xs text-muted">{p.region} · /blog/{p.category}/{p.slug}</p>
           </div>
         </div>
       ),
