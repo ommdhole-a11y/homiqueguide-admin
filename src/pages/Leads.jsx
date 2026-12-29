@@ -37,6 +37,11 @@ const SOURCE = {
   channel_partner: 'Channel partner',
   contact: 'Contact form',
   dealers: 'Dealer / builder form',
+  packages_owner: 'Packages page: owner',
+  packages_agent: 'Packages page: broker',
+  packages_developer: 'Packages page: builder',
+  packages_partner: 'Packages page: partner',
+  dealer_page: 'Broker’s own page',
   visit_booking: 'Visit booking',
   whatsapp: 'WhatsApp bot',
   walk_in: 'Walk-in',
@@ -53,6 +58,7 @@ const GROUPS = [
   { key: 'whatsapp', label: 'WhatsApp', icon: MessageCircle, hint: 'People who chatted with the WhatsApp bot.' },
   { key: 'contact', label: 'Contact form', icon: Mail, hint: 'Messages from the Contact us page.' },
   { key: 'dealers', label: 'Dealers / Builders', icon: Briefcase, hint: 'Messages from the For Dealers / Builders page.' },
+  { key: 'packages', label: 'Package callbacks', icon: Briefcase, hint: 'People who asked for a call or quote about a package.' },
   { key: 'other', label: 'Other', icon: MoreHorizontal, hint: 'Channel partners, referrals and leads added by hand.' },
 ];
 
@@ -425,7 +431,7 @@ export default function Leads() {
                 <tr>
                   <th className="w-10 py-3 pl-4"><input type="checkbox" aria-label="Select all" className="h-4 w-4 accent-primary" checked={chosen.length === filtered.length} onChange={() => setPicked(chosen.length === filtered.length ? new Set() : new Set(filtered.map((l) => l.id)))} /></th>
                   <th className="px-3 py-3">Lead</th>
-                  <th className="px-3 py-3">{['contact', 'dealers', 'whatsapp'].includes(group) ? 'Message' : 'Property'}</th>
+                  <th className="px-3 py-3">{['contact', 'dealers', 'packages', 'whatsapp'].includes(group) ? 'Message' : 'Property'}</th>
                   <th className="px-3 py-3">Source</th>
                   <th className="px-3 py-3">Follow-up</th>
                   <th className="px-3 py-3">Assigned to</th>

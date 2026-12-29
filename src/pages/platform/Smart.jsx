@@ -1,11 +1,9 @@
-// AI and WhatsApp usage, RERA checks, packages and payments, flagged members
-// and editable rates.
+// AI and WhatsApp usage, RERA checks, flagged members and editable rates.
 import { useEffect, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import Topbar from '../../components/Topbar';
-import Modal from '../../components/Modal';
 import { admin } from '../../lib/api';
-import { useAdminLoad, Tabs, Pill, Empty, ErrorText, when, money } from './shared';
+import { useAdminLoad, Pill, Empty, ErrorText, when } from './shared';
 
 // Runs an action, shows its error and reloads the list.
 function useAct(reload) {
@@ -92,71 +90,6 @@ function Rera() {
 }
 const fetchRera = () => admin.get('/rera');
 
-const BLANK = { code: '', audience: 'owner', name: '', description: '', price: null, durationDays: 30, features: [], entitlements: {}, refundPolicy: '', active: true, sortOrder: 100 };
-function PlanForm({ plan, onClose, onSaved }) {
-  const [f, setF] = useState({ ...plan, price: plan.price ?? '', features: plan.features.join('\n') });
-  const { err, busy, act } = useAct(onSaved);
-  const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
-  const ent = (k) => (e) => setF((s) => ({ ...s, entitlements: { ...s.entitlements, [k]: e.target.type === 'checkbox' ? e.target.checked : Number(e.target.value) } }));
-  const save = async () => {
-    if (await act(() => admin.put(`/plans/${f.code}`, { ...f, price: f.price === '' ? null : Number(f.price), durationDays: Number(f.durationDays), features: f.features.split('\n') }))) onClose();
-  };
-  const box = (id, label, input) => <div key={id}><label className="label-field" htmlFor={id}>{label}</label>{input}</div>;
-  return (
-    <div className="space-y-4">
-      <ErrorText>{err}</ErrorText>
-      <div className="grid gap-4 sm:grid-cols-2">
-        {box('p-code', 'Code', <input id="p-code" className="input-field" value={f.code} disabled={Boolean(plan.code)} onChange={set('code')} />)}
-        {box('p-name', 'Name', <input id="p-name" className="input-field" value={f.name} onChange={set('name')} />)}
-        {box('p-aud', 'For', <select id="p-aud" className="input-field" value={f.audience} onChange={set('audience')}><option value="owner">Owners</option><option value="agent">Agents</option><option value="developer">Developers</option></select>)}
-        {box('p-price', 'Price in ₹ (empty = “Contact us”)', <input id="p-price" type="number" min="0" className="input-field" value={f.price} onChange={set('price')} />)}
-        {box('p-days', 'Days', <input id="p-days" type="number" min="1" className="input-field" value={f.durationDays} onChange={set('durationDays')} />)}
-        {box('p-feat', 'Featured listings', <input id="p-feat" type="number" min="0" className="input-field" value={f.entitlements.featured_count || 0} onChange={ent('featured_count')} />)}
-        {box('p-target', 'Promised visits (0 = no promise)', <input id="p-target" type="number" min="0" className="input-field" value={f.entitlements.target_visits || 0} onChange={ent('target_visits')} />)}
-      </div>
-      <div className="flex flex-wrap gap-4 text-sm">{[['ai_lead_score', 'Lead score'], ['crm_export', 'CSV export'], ['project_qa', 'Brochure questions']].map(([k, l]) => <label key={k} className="flex items-center gap-2"><input type="checkbox" checked={Boolean(f.entitlements[k])} onChange={ent(k)} /> {l}</label>)}<label className="flex items-center gap-2"><input type="checkbox" checked={f.active} onChange={set('active')} /> Shown to sellers</label></div>
-      {box('p-desc', 'Short description', <input id="p-desc" className="input-field" value={f.description} onChange={set('description')} />)}
-      {box('p-lines', 'What is included (one per line)', <textarea id="p-lines" className="input-field min-h-[100px]" value={f.features} onChange={set('features')} />)}
-      {box('p-refund', 'Refund policy', <textarea id="p-refund" className="input-field" value={f.refundPolicy} onChange={set('refundPolicy')} />)}
-      <div className="flex justify-end"><button className="btn-primary" disabled={busy} onClick={save}>Save package</button></div>
-    </div>
-  );
-}
-function Packages() {
-  const [tab, setTab] = useState('payments');
-  const plans = useAdminLoad(() => admin.get('/plans'));
-  const subs = useAdminLoad(() => admin.get('/subscriptions'));
-  const { err, busy, act } = useAct(subs.reload);
-  const [notes, setNotes] = useState({});
-  const [edit, setEdit] = useState(null);
-  const go = (s, action) => act(() => admin.post(`/subscriptions/${s.id}`, { action, note: notes[s.id] || '' }));
-  return (
-    <>
-      <Tabs tabs={[{ value: 'payments', label: 'Payments' }, { value: 'plans', label: 'Packages and prices' }]} value={tab} onChange={setTab} />
-      <ErrorText>{err || plans.error || subs.error}</ErrorText>
-      {tab === 'payments' ? (!subs.data?.length ? <Empty>No payments yet.</Empty> : (
-        <div className="card divide-y divide-slate-100">
-          {subs.data.map((s) => (
-            <div key={s.id} className="flex flex-wrap items-center gap-3 px-5 py-4 text-sm">
-              <div className="min-w-0 flex-1"><p className="font-semibold text-heading">{s.user_name} · {s.plan} · {money(s.amount)}</p><p className="text-muted">UTR <strong className="select-all text-heading">{s.utr}</strong> · {s.user_email} · {when(s.created_at)}{s.note ? ` · ${s.note}` : ''}</p></div>
-              <Pill tone={{ active: 'green', pending: 'amber', refund_due: 'red', rejected: 'red' }[s.status] || 'gray'}>{s.status.replace('_', ' ')}</Pill>
-              {['pending', 'refund_due'].includes(s.status) && <input className="input-field w-56" placeholder="Note (needed to reject)" aria-label="Note" value={notes[s.id] || ''} onChange={(e) => setNotes((n) => ({ ...n, [s.id]: e.target.value }))} />}
-              {s.status === 'pending' && <><button className="btn-danger" disabled={busy} onClick={() => go(s, 'reject')}>Reject</button><button className="btn-primary" disabled={busy} onClick={() => go(s, 'approve')}>Money received, start</button></>}
-              {s.status === 'refund_due' && <button className="btn-primary" disabled={busy} onClick={() => go(s, 'refunded')}>I sent the refund</button>}
-            </div>
-          ))}
-        </div>
-      )) : (
-        <>
-          <button className="btn-primary mb-4" onClick={() => setEdit(BLANK)}>New package</button>
-          <div className="card divide-y divide-slate-100">{plans.data?.map((p) => <button key={p.code} className="flex w-full items-center gap-3 px-5 py-3.5 text-left text-sm hover:bg-slate-50" onClick={() => setEdit(p)}><span className="flex-1 font-semibold text-heading">{p.name} <span className="font-normal text-muted">({p.audience}, {p.durationDays} days)</span></span><span>{p.price == null ? 'Contact us' : money(p.price)}</span><Pill tone={p.active ? 'green' : 'gray'}>{p.active ? 'shown' : 'hidden'}</Pill></button>)}</div>
-        </>
-      )}
-      <Modal isOpen={Boolean(edit)} onClose={() => setEdit(null)} title={edit?.name || 'New package'} size="xl">{edit && <PlanForm key={edit.code} plan={edit} onClose={() => setEdit(null)} onSaved={plans.reload} />}</Modal>
-    </>
-  );
-}
-
 function Flagged() {
   const list = useAdminLoad(() => admin.get('/flagged-users'));
   const { err, busy, act } = useAct(list.reload);
@@ -223,7 +156,6 @@ function Rates() {
 const PAGES = {
   usage: ['AI and WhatsApp usage', 'What the free tools used today.', Usage],
   rera: ['RERA number check', 'Record what the official RERA site shows for each project.', Rera],
-  packages: ['Packages and payments', 'Check UPI payments and set package prices.', Packages],
   flagged: ['Flagged members', 'People whose chat messages looked like a scam.', Flagged],
   rates: ['Rates and scores', 'Numbers used by calculators and the trust score.', Rates],
 };

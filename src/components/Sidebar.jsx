@@ -21,6 +21,7 @@ import {
   Percent,
   Gauge,
   MessageCircle,
+  Handshake,
 } from 'lucide-react';
 import { admin } from '../lib/api';
 
@@ -46,6 +47,7 @@ const platformItems = [
   { to: '/flagged', label: 'Flagged members', icon: UserX, count: 'flaggedUsers' },
   { to: '/rera', label: 'RERA numbers', icon: SearchCheck, count: 'reraToCheck' },
   { to: '/packages', label: 'Packages & payments', icon: Wallet, count: 'pendingPayments' },
+  { to: '/partner-programme', label: 'Partner programme', icon: Handshake, count: 'partnerApplications' },
   { to: '/rates', label: 'Rates & scores', icon: Percent },
   { to: '/usage', label: 'AI & WhatsApp usage', icon: Gauge },
   { to: '/audit', label: 'Audit log', icon: ScrollText },
