@@ -10,7 +10,7 @@ const KINDS = {
   welcome: ['Welcome', 'When someone creates an account.'],
   listing: ['Unfinished listing', 'A property left half way for 2 hours.'],
   nearby: ['Homes nearby', '3 hours after viewing a property: a similar home in the same area or city.'],
-  package: ['Unfinished package', 'A package opened but not bought within 1 hour.'],
+  package: ['Packages', 'One suggestion when a listing goes live, and a reminder for a package opened but not bought within 1 hour.'],
   weekly: ['Weekly messages', 'Fun, short messages like Zomato: Tuesday, Thursday and Saturday.'],
 };
 const TONE = { opened: 'green', queued: 'gray', sending: 'gray', sent: 'blue', delivered: 'blue', read: 'green', failed: 'red', expired: 'amber', cancelled: 'gray', APPROVED: 'green', PENDING: 'amber', REJECTED: 'red', NOT_SENT: 'gray' };
