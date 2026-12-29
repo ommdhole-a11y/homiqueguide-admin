@@ -94,7 +94,7 @@ function Running() {
           <div className="min-w-0 flex-1"><p className="font-semibold text-heading">{s.user_name} · {s.plan}</p><p className="text-muted">{[s.user_phone, s.property_title, s.ends_at && `until ${when(s.ends_at)}`, s.utr && `UTR ${s.utr}`, s.note].filter(Boolean).join(' · ')}</p></div>
           {s.lead_min && <span className="font-semibold text-heading">{s.delivered} of {s.lead_max ? `${s.lead_min}–${s.lead_max}` : `${s.lead_min}+`} leads</span>}
           <State s={s.status} />
-          {s.lead_min && s.status === 'active' && <button className="btn-primary" onClick={() => setGive(s)}>Give leads</button>}
+          {s.lead_min && (s.status === 'active' || (s.status === 'expired' && s.delivered < s.lead_min)) && <button className="btn-primary" onClick={() => setGive(s)}>{s.status === 'expired' ? `Give the ${s.lead_min - s.delivered} still owed` : 'Give leads'}</button>}
           {['pending', 'refund_due'].includes(s.status) && !s.order_id && <input className="input-field w-56" placeholder="Note (needed to reject)" aria-label="Note" value={notes[s.id] || ''} onChange={(e) => setNotes({ ...notes, [s.id]: e.target.value })} />}
           {s.status === 'pending' && <><button className="btn-danger" disabled={busy} onClick={() => go(s, 'reject')}>Reject</button><button className="btn-primary" disabled={busy} onClick={() => go(s, 'approve')}>Money received, start</button></>}
           {s.status === 'refund_due' && (s.order_id ? <span className="text-muted">Refund it from the order</span> : <button className="btn-primary" disabled={busy} onClick={() => go(s, 'refunded')}>I sent the refund</button>)}
@@ -132,7 +132,7 @@ function GiveLeads({ sub, onDone }) {
 
 // ------------------------------------------------ packages
 
-const BLANK = { code: '', audience: 'owner', name: '', description: '', price: null, durationDays: 30, gstRate: 18, gstInclusive: true, leadMin: null, leadMax: null, features: [], entitlements: {}, refundPolicy: '', popular: false, active: false, sortOrder: 100 };
+const BLANK = { code: '', audience: 'owner', name: '', description: '', price: null, durationDays: 30, gstRate: 0, gstInclusive: true, leadMin: null, leadMax: null, features: [], entitlements: {}, refundPolicy: '', popular: false, active: false, sortOrder: 100 };
 const WHO = { owner: 'Property owners', agent: 'Brokers and agents', developer: 'Builders', partner: 'Channel partners' };
 const PROMOS = { featured: 'Featured place', badge: 'Featured badge', priority: 'Priority support (by your team)', campaign: 'Campaign (by your team)', social: 'Social media post (by your team)' };
 const FLAGS = { landing_page: 'Own page on the website', ai_lead_score: 'Lead score', crm_export: 'Download leads', project_qa: 'Project answers' };
