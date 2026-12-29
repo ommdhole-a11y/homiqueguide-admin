@@ -144,15 +144,55 @@ function Plans() {
   return (
     <>
       <ErrorText>{list.error}</ErrorText>
-      <div className="mb-4 flex flex-wrap items-center gap-3"><button className="btn-primary" onClick={() => setEdit(BLANK)}>New package</button><p className="text-sm text-muted">Payment ready: {providers.filter((p) => p.ready).map((p) => p.key).join(', ') || 'none'}</p></div>
-      {Object.keys(WHO).map((k) => <section key={k} className="mb-6"><h2 className="mb-2 font-semibold text-heading">{WHO[k]}</h2><div className="card divide-y divide-slate-100">{list.data?.filter((p) => p.audience === k).map((p) => (
-        <button key={p.code} className="block w-full px-5 py-3.5 text-left text-sm hover:bg-slate-50" onClick={() => setEdit(p)}>
-          <span className="flex items-center gap-3"><span className="flex-1 font-semibold text-heading">{p.name} <span className="font-normal text-muted">{p.durationDays} days{p.leads && `, ${p.leads} leads`}</span></span><span>{p.price == null ? 'On request' : rupees(p.price)}</span><Pill tone={p.active ? 'green' : 'gray'}>{p.active ? 'shown' : 'hidden'}</Pill>{p.price > 0 && <Pill tone={p.blockers.length ? 'amber' : 'green'}>{p.blockers.length ? 'not on sale' : 'on sale'}</Pill>}</span>
-          {p.active && p.blockers.length > 0 && <span className="mt-1 block text-muted">{p.blockers.join(' ')}</span>}
-        </button>
-      ))}</div></section>)}
+      <div className="mb-4 flex flex-wrap items-center gap-3"><button className="btn-primary" onClick={() => setEdit(BLANK)}>New package</button><p className="text-sm text-muted">Change a price or the days and press Save. The website shows it in about 2 minutes. Payment ready: {providers.filter((p) => p.ready).map((p) => p.key).join(', ') || 'none'}</p></div>
+      {Object.keys(WHO).map((k) => {
+        const mine = (list.data || []).filter((p) => p.audience === k);
+        const old = (p) => !p.active && p.price == null; // hidden and never priced: earlier versions
+        const rows = (some) => some.map((p) => <PlanRow key={`${p.code}${p.price}${p.durationDays}${p.active}`} p={p} onSaved={list.reload} onDetails={() => setEdit(p)} />);
+        const rest = mine.filter(old);
+        return <section key={k} className="mb-8"><h2 className="mb-2 font-semibold text-heading">{WHO[k]}</h2><div className="card divide-y divide-slate-100">{rows(mine.filter((p) => !old(p)))}</div>
+          {rest.length > 0 && <details className="mt-2 text-sm"><summary className="cursor-pointer text-muted">Hidden packages without a price ({rest.length})</summary><div className="card mt-2 divide-y divide-slate-100">{rows(rest)}</div></details>}</section>;
+      })}
       <Modal isOpen={Boolean(edit)} onClose={() => setEdit(null)} title={edit?.name || 'New package'} size="xl">{edit && <PlanForm key={edit.code} plan={edit} onClose={() => setEdit(null)} onSaved={list.reload} />}</Modal>
     </>
+  );
+}
+// One package in the list: price, days and show/hide without opening the full form.
+const priceText = (n) => (n == null ? 'On request' : n === 0 ? 'Free' : rupees(n));
+const changeText = ({ before: a, after: b }) => [
+  a.price !== b.price && `price ${priceText(a.price)} to ${priceText(b.price)}`,
+  a.days !== b.days && `days ${a.days} to ${b.days}`,
+  a.active !== b.active && (b.active ? 'shown on the website' : 'hidden from the website'),
+].filter(Boolean).join(', ');
+function PlanRow({ p, onSaved, onDetails }) {
+  const [price, setPrice] = useState(p.price ?? '');
+  const [days, setDays] = useState(p.durationDays);
+  const [asking, setAsking] = useState(false);
+  const { err, busy, act } = useAct(onSaved);
+  const next = { price: price === '' ? null : Number(price), days: Number(days), active: p.active };
+  const changed = next.price !== p.price || next.days !== p.durationDays;
+  const free = p.price === 0;
+  const save = () => act(() => admin.patch(`/plans/${p.code}`, { price: next.price, durationDays: next.days }));
+  return (
+    <div className="px-5 py-4 text-sm">
+      <form className="flex flex-wrap items-end gap-x-4 gap-y-3" onSubmit={(e) => { e.preventDefault(); if (changed) setAsking(true); }}>
+        <div className="min-w-[180px] flex-1 self-center"><p className="font-semibold text-heading">{p.name}</p><p className="text-muted">{p.leads ? `${p.leads} leads` : p.description}</p></div>
+        <label className="block w-32"><span className="text-xs font-medium text-muted">Price (₹)</span><input className="input-field mt-1" type="number" min={free ? 0 : 1} step="1" placeholder="On request" disabled={free} value={price} onChange={(e) => { setPrice(e.target.value); setAsking(false); }} /></label>
+        <label className="block w-24"><span className="text-xs font-medium text-muted">Days</span><input className="input-field mt-1" type="number" min="1" max="730" required value={days} onChange={(e) => { setDays(e.target.value); setAsking(false); }} /></label>
+        <label className="flex h-10 w-40 items-center gap-2"><input type="checkbox" checked={p.active} disabled={busy} onChange={() => act(() => admin.patch(`/plans/${p.code}`, { active: !p.active }))} /> Show on website</label>
+        <div className="flex gap-2"><button className="btn-primary" disabled={busy || !changed || asking}>Save</button><button type="button" className="btn-secondary" onClick={onDetails}>All details</button></div>
+      </form>
+      {asking && (
+        <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3" role="alert">
+          <p className="flex-1 text-heading">Change {p.name}: {changeText({ before: { price: p.price, days: p.durationDays, active: p.active }, after: next })}? New buyers get this. Old orders stay the same.</p>
+          <button className="btn-primary" disabled={busy} onClick={save}>Yes, change it</button>
+          <button className="btn-secondary" disabled={busy} onClick={() => { setPrice(p.price ?? ''); setDays(p.durationDays); setAsking(false); }}>Cancel</button>
+        </div>
+      )}
+      <ErrorText>{err}</ErrorText>
+      {p.active && p.blockers.length > 0 && <p className="mt-2 text-muted">Not on sale yet: {p.blockers.join(' ')}</p>}
+      {p.history.length > 0 && <details className="mt-2 text-muted"><summary className="cursor-pointer">Earlier changes ({p.history.length})</summary><ul className="mt-1 space-y-0.5">{p.history.map((h, i) => <li key={i}>{when(h.at)}: {changeText(h)}{h.by && ` (${h.by})`}</li>)}</ul></details>}
+    </div>
   );
 }
 function PlanForm({ plan, onClose, onSaved }) {
@@ -311,11 +351,12 @@ function Figures() {
   );
 }
 
-const TABS = [['orders', 'Orders', Orders], ['running', 'Active packages and leads', Running], ['promotions', 'Promotions', Promotions], ['plans', 'Packages and prices', Plans], ['coupons', 'Coupons', Coupons], ['setup', 'Sales settings', Setup], ['figures', 'Figures', Figures]];
+const TABS = [['orders', 'Orders', Orders], ['running', 'Active packages and leads', Running], ['promotions', 'Promotions', Promotions], ['coupons', 'Coupons', Coupons], ['setup', 'Sales settings', Setup], ['figures', 'Figures', Figures]];
+export const PackagePrices = () => <div><Topbar title="Package prices" subtitle="Change a price, the days, or what is shown on the website." /><div className="p-4 sm:p-8"><Plans /></div></div>;
 export default function Sales() {
   const [tab, setTab] = useState('orders');
   const C = TABS.find((t) => t[0] === tab)[2];
-  return <div><Topbar title="Packages and payments" subtitle="Orders, package leads, prices and refunds." /><div className="p-8"><Tabs tabs={TABS.map(([value, label]) => ({ value, label }))} value={tab} onChange={setTab} /><C /></div></div>;
+  return <div><Topbar title="Packages and payments" subtitle="Orders, package leads, promotions, coupons and refunds." /><div className="p-8"><Tabs tabs={TABS.map(([value, label]) => ({ value, label }))} value={tab} onChange={setTab} /><C /></div></div>;
 }
 
 // ------------------------------------------------ partner programme (own page)
