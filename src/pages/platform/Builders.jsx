@@ -5,10 +5,10 @@ import { admin, api, assetUrl, thumbUrl } from '../../lib/api';
 import { Empty, ErrorText, Pill, useAdminLoad } from './shared';
 
 const SITE = 'https://homiqueguide.com/builders/';
-const BLANK = { name: '', slug: '', logoUrl: '', coverUrl: '', color: '#1F2937', tagline: '', about: '', phone: '', whatsapp: '', email: '', website: '', address: '', city: '', hours: '', since: '', delivered: '', reraNumber: '', highlights: [], matchNames: [], userEmail: '', agreed: false, agreedNote: '', active: false };
+const BLANK = { name: '', slug: '', logoUrl: '', coverUrl: '', tagline: '', about: '', phone: '', whatsapp: '', email: '', website: '', address: '', city: '', hours: '', since: '', delivered: '', reraNumber: '', highlights: [], matchNames: [], userEmail: '', agreed: false, agreedNote: '', active: false };
 const slugOf = (s) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50);
 
-// Builder pages: /builders/<address> in the builder's own name, logo and number.
+// Builder pages: /builders/<address> with the builder's name, logo and number.
 export default function Builders() {
   const { data, error, loading, reload } = useAdminLoad(() => admin.get('/builders'));
   const [edit, setEdit] = useState(null);
@@ -17,7 +17,7 @@ export default function Builders() {
   const close = () => { if (!typed.current || window.confirm('Close without saving your changes?')) setEdit(null); };
   return (
     <div>
-      <Topbar title="Builder pages" subtitle="A page in the builder’s own name, logo, colour and phone number." />
+      <Topbar title="Builder pages" subtitle="A page for each builder with their name, logo, phone number and projects." />
       <div className="p-4 sm:p-8">
         <ErrorText>{error}</ErrorText>
         <div className="mb-5 flex flex-wrap items-center gap-3">
@@ -29,7 +29,7 @@ export default function Builders() {
             {data.builders.length === 0 ? <Empty>No builder page yet. Pick a name below or make a new one.</Empty> : (
               <ul className="card divide-y divide-slate-100">{data.builders.map((b) => (
                 <li key={b.id} className="flex flex-wrap items-center gap-4 px-5 py-4 text-sm">
-                  <span className="flex h-12 w-20 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white p-1">{b.logoUrl ? <img src={thumbUrl(b.logoUrl)} alt="" className="max-h-full max-w-full object-contain" /> : <span className="h-6 w-6 rounded" style={{ background: b.color }} />}</span>
+                  <span className="flex h-12 w-20 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white p-1">{b.logoUrl ? <img src={thumbUrl(b.logoUrl)} alt="" className="max-h-full max-w-full object-contain" /> : <span className="text-xs text-muted">No logo</span>}</span>
                   <span className="min-w-0 flex-1"><b className="block text-heading">{b.name}</b><span className="text-muted">{b.projects} live {b.projects === 1 ? 'project' : 'projects'}, {b.enquiries} {b.enquiries === 1 ? 'enquiry' : 'enquiries'}</span></span>
                   <Pill tone={b.active ? 'green' : 'gray'}>{b.active ? 'live' : 'hidden'}</Pill>
                   {b.active && <a className="btn-secondary" href={`${SITE}${b.slug}`} target="_blank" rel="noreferrer">Open page</a>}
@@ -86,13 +86,12 @@ function BuilderForm({ builder, onDone, onType }) {
   const group = (title, children) => <fieldset><legend className="mb-3 font-semibold text-heading">{title}</legend><div className="grid gap-4 sm:grid-cols-2">{children}</div></fieldset>;
   return (
     <form onSubmit={save} onChange={onType} noValidate className="space-y-8">
-      {group('Name and look', <>
+      {group('Name and logo', <>
         {F('name', 'Builder name', { maxLength: 80, onChange: (e) => setV((o) => ({ ...o, name: e.target.value, slug: builder.id || o.slug !== slugOf(o.name) ? o.slug : slugOf(e.target.value) })) })}
         {F('slug', 'Page address', { spellCheck: false, hint: `homiqueguide.com/builders/${v.slug || '…'}` })}
         {Image('logoUrl', 'Logo', 'PNG with a clear background is best')}
-        {Image('coverUrl', 'Large photo', 'Empty: a project photo is used')}
-        <div className="block text-sm font-medium text-heading">Brand colour<div className="mt-1 flex gap-2"><input type="color" aria-label="Pick the brand colour" className="h-11 w-14 shrink-0 cursor-pointer rounded-lg border border-slate-200 bg-white p-1" value={/^#[0-9a-f]{6}$/i.test(v.color) ? v.color : '#1F2937'} onChange={(e) => put('color', e.target.value)} /><input id="b-color" name="color" aria-label="Brand colour code" className="input-field" spellCheck={false} value={v.color} onChange={(e) => put('color', e.target.value)} /></div>{note('color')}</div>
-        {F('tagline', 'One line about them', { maxLength: 140 })}
+        {Image('coverUrl', 'Large photo', 'Shown next to About')}
+        {F('tagline', 'One line about them', { wide: true, maxLength: 140 })}
       </>)}
       {group('Contact', <>
         {F('phone', 'Phone number (shown large)', { type: 'tel' })}{F('whatsapp', 'WhatsApp number', { type: 'tel', hint: 'Empty: no WhatsApp button' })}
