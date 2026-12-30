@@ -165,7 +165,7 @@ export default function Properties() {
           </div>
         )}
       </div>
-      <Modal isOpen={Boolean(card)} onClose={() => setCard(null)} title="QR card" size="md">{card && <QrCard type="properties" slug={card.slug} name={card.title} stamp={card.updatedAt} note="Scanning opens this property on the website with photos, price and details. It works while the listing is live." />}</Modal>
+      <Modal isOpen={Boolean(card)} onClose={() => setCard(null)} title="QR card" size="md">{card && <QrCard type="properties" slug={card.slug} name={card.title} stamp={card.updatedAt} note="Scanning opens all live properties of this lister, with photos and prices. It keeps working after this one is sold." />}</Modal>
     </>
   );
 }
