@@ -161,5 +161,5 @@ const PAGES = {
 };
 export default function Smart({ page }) {
   const [title, subtitle, C] = PAGES[page];
-  return <div><Topbar title={title} subtitle={subtitle} /><div className="p-8"><C /></div></div>;
+  return <div><Topbar title={title} subtitle={subtitle} /><div className="p-4 sm:p-8"><C /></div></div>;
 }

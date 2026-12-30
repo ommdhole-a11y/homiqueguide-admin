@@ -95,7 +95,7 @@ export default function Faqs() {
       key: 'question',
       header: 'Question',
       render: (row) => (
-        <div className="max-w-md">
+        <div className="w-[22rem] max-w-md whitespace-normal [overflow-wrap:anywhere]">
           <p className="font-medium text-heading">{row.question}</p>
           <p className="mt-1 line-clamp-2 text-xs text-muted">{row.answer}</p>
         </div>
@@ -145,7 +145,7 @@ export default function Faqs() {
     <div>
       <Topbar title="FAQ Management" subtitle="Manage frequently asked questions by region" />
 
-      <main className="p-8">
+      <main className="p-4 sm:p-8">
         {error && (
           <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
             {error}

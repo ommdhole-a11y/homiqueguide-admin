@@ -34,7 +34,7 @@ export default function Members() {
   return (
     <div>
       <Topbar title="Members" subtitle="Accounts created on my.homiqueguide.com and the companies they run." />
-      <div className="p-8">
+      <div className="p-4 sm:p-8">
         <Tabs tabs={[{ value: 'users', label: 'Users' }, { value: 'orgs', label: 'Companies' }]} value={tab} onChange={setTab} />
         <ErrorText>{err || users.error || orgs.error}</ErrorText>
         {tab === 'users' && (

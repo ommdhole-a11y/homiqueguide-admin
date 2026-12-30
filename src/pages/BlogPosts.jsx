@@ -58,7 +58,7 @@ export default function BlogPosts() {
           <div className="flex h-12 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100">
             {p.coverUrl ? <img src={assetUrl(p.coverUrl)} alt="" className="h-full w-full object-cover" /> : <ImageOff className="h-4 w-4 text-muted" />}
           </div>
-          <div className="max-w-md">
+          <div className="w-[22rem] max-w-md whitespace-normal [overflow-wrap:anywhere]">
             <p className="font-medium text-heading">{p.title}</p>
             <p className="mt-0.5 text-xs text-muted">{p.region} · /blog/{p.category}/{p.slug}</p>
           </div>
@@ -101,7 +101,7 @@ export default function BlogPosts() {
   return (
     <div>
       <Topbar title="Blog" subtitle="Write, edit and publish articles, with FAQs and SEO details" />
-      <main className="p-8">
+      <main className="p-4 sm:p-8">
         {error && <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">

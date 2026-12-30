@@ -40,7 +40,7 @@ export default function Dashboard() {
         subtitle={region === 'All' ? 'Overview across all regions' : `Showing data for ${region}`}
       />
 
-      <main className="p-8">
+      <main className="p-4 sm:p-8">
         {error && (
           <div className="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
             {error}

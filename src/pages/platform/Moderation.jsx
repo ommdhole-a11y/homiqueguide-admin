@@ -86,7 +86,7 @@ export default function Moderation() {
   return (
     <div>
       <Topbar title="Listing moderation" subtitle="Listings posted by owners, agents and builders go live only after approval." />
-      <div className="p-8">
+      <div className="p-4 sm:p-8">
         <Tabs tabs={TABS} value={status} onChange={setStatus} />
         <ErrorText>{list.error}</ErrorText>
         {list.loading && !list.data ? <Empty>Loading…</Empty> : !list.data?.length ? <Empty>Nothing here.</Empty> : (

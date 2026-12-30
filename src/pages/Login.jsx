@@ -73,17 +73,18 @@ export default function Login() {
 
             <div>
               <label htmlFor="email" className="label-field">
-                Email address
+                Email or employee ID
               </label>
               <div className="relative">
                 <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
                 <input
                   id="email"
-                  type="email"
+                  type="text"
+                  autoComplete="username"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="input-field pl-10"
-                  placeholder="admin@homiqueguide.com"
+                  placeholder="you@example.com or HQ101"
                   required
                 />
               </div>
@@ -98,6 +99,7 @@ export default function Login() {
                 <input
                   id="password"
                   type="password"
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="input-field pl-10"

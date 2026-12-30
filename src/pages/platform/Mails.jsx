@@ -3,6 +3,7 @@ import { ArrowLeft, CheckCheck, Download, Inbox, Loader2, MailOpen, Paperclip, P
 import Topbar from '../../components/Topbar';
 import Modal from '../../components/Modal';
 import { useAuth } from '../../context/AuthContext';
+import { isEmployee } from '../../lib/access';
 import { admin, downloadFile } from '../../lib/api';
 import { useAdminLoad, Tabs, Pill, Empty, ErrorText, when } from './shared';
 
@@ -67,7 +68,7 @@ function Reader({ id, boxes, onBack, onChanged }) {
     setBusy(false);
   };
   if (error) return <div className="p-6"><ErrorText>{error}</ErrorText><button className="btn-secondary" onClick={onBack}>Back</button></div>;
-  if (!m || m.id !== id) return <p className="p-8 text-sm text-muted">Loading…</p>;
+  if (!m || m.id !== id) return <p className="p-4 sm:p-8 text-sm text-muted">Loading…</p>;
   const last = m.thread[m.thread.length - 1]?.id;
   const box = boxes.find((b) => b.key === m.box);
   return (
@@ -164,7 +165,7 @@ function MailBrowser() {
           {boxes.map((b) => <BoxButton key={b.key} k={b.key} label={b.label} about={`${b.address}: ${b.about}`} n={b.unread} />)}
         </nav>
         <section aria-label="Mail list" className={`${id ? 'hidden xl:flex' : 'flex'} min-h-0 flex-col border-slate-200 xl:border-r`}>
-          <div className="flex gap-1 border-b border-slate-200 p-2">{VIEWS.map(([v, l]) => <button key={v} type="button" aria-pressed={view === v} onClick={() => go(() => setView(v))} className={`flex-1 rounded-md px-2 py-1.5 text-xs font-semibold ${view === v ? 'bg-primary text-white' : 'text-muted hover:bg-slate-50'}`}>{l}</button>)}</div>
+          <div className="flex flex-wrap gap-1 border-b border-slate-200 p-2">{VIEWS.map(([v, l]) => <button key={v} type="button" aria-pressed={view === v} onClick={() => go(() => setView(v))} className={`flex-1 rounded-md px-2 py-1.5 text-xs font-semibold ${view === v ? 'bg-primary text-white' : 'text-muted hover:bg-slate-50'}`}>{l}</button>)}</div>
           <ul className="flex-1 divide-y divide-slate-100 overflow-y-auto">
             {data?.items.map((m) => {
               const fresh = m.direction === 'in' && !m.read;
@@ -186,60 +187,6 @@ function MailBrowser() {
       </div>
       {compose && <Compose boxes={boxes} onClose={() => setCompose(false)} onSent={(r) => { setCompose(false); setView('sent'); setId(null); reload(); setNote(`Sent from ${r.sentAs}.`); }} />}
     </>
-  );
-}
-
-// ------------------------------------------------ people
-
-function BoxPicker({ boxes, value, onChange }) {
-  const set = (k, level) => onChange({ read: level ? [...new Set([...value.read, k])] : value.read.filter((x) => x !== k), reply: level === 2 ? [...new Set([...value.reply, k])] : value.reply.filter((x) => x !== k) });
-  return <div className="grid gap-2 sm:grid-cols-2">{boxes.map((b) => (
-    <label key={b.key} className="flex items-center gap-3 rounded-lg border border-slate-200 px-3 py-2 text-sm"><span className="min-w-0 flex-1 truncate font-medium text-heading">{b.address}</span>
-      <select aria-label={`Access to ${b.address}`} className="input-field w-auto py-1.5 text-xs" value={value.reply.includes(b.key) ? 2 : value.read.includes(b.key) ? 1 : 0} onChange={(e) => set(b.key, Number(e.target.value))}><option value={0}>No access</option><option value={1}>Read only</option><option value={2}>Read and reply</option></select></label>
-  ))}</div>;
-}
-const NONE = { name: '', email: '', read: [], reply: [] };
-function People() {
-  const { data, error, reload } = useAdminLoad(() => admin.get('/mail/staff'));
-  const [f, setF] = useState(NONE);
-  const [edit, setEdit] = useState({});
-  const [errors, setErrors] = useState({});
-  const [note, setNote] = useState('');
-  const [busy, setBusy] = useState(false);
-  const act = async (fn, done) => {
-    setBusy(true); setErrors({}); setNote('');
-    try { const r = await fn(); setNote(typeof done === 'function' ? done(r) : done); reload(); return true; } catch (e) { setErrors({ ...e.fields, form: e.message }); return false; } finally { setBusy(false); }
-  };
-  if (error) return <ErrorText>{error}</ErrorText>;
-  if (!data) return <p className="text-sm text-muted">Loading…</p>;
-  return (
-    <div className="max-w-4xl space-y-6">
-      <ErrorText>{errors.form}</ErrorText>
-      {note && <p role="status" className="rounded-lg bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">{note}</p>}
-      <form className="card space-y-4 p-6" noValidate onSubmit={async (e) => { e.preventDefault(); if (await act(() => admin.post('/mail/staff', f), (r) => (r.data.invite.sent ? `${f.name} was added. A link to choose a password is on its way to ${f.email}.` : `${f.name} was added, but the email could not be sent. Use “Send link again”.`))) setF(NONE); }}>
-        <div><h2 className="font-semibold text-heading">Give someone mail access</h2><p className="mt-1 text-sm text-muted">They sign in to this panel and see only Mails, with the addresses you choose. You, the admin, always see all of them.</p></div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div><label htmlFor="ps-name" className="label-field">Name</label><input id="ps-name" className="input-field" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /><FieldError>{errors.name}</FieldError></div>
-          <div><label htmlFor="ps-email" className="label-field">Their email</label><input id="ps-email" type="email" autoComplete="off" className="input-field" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /><FieldError>{errors.email}</FieldError></div>
-        </div>
-        <BoxPicker boxes={data.boxes} value={f} onChange={(v) => setF({ ...f, ...v })} /><FieldError>{errors.read}</FieldError>
-        <button className="btn-primary" disabled={busy}>Add and send link</button>
-      </form>
-      {!data.people.length ? <Empty>Nobody else has mail access.</Empty> : data.people.map((p) => {
-        const v = edit[p.id] || { read: p.read, reply: p.reply };
-        return (
-          <article key={p.id} className="card space-y-4 p-6">
-            <div className="flex flex-wrap items-center gap-3"><div className="min-w-0 flex-1"><h3 className="font-semibold text-heading">{p.name}</h3><p className="break-all text-sm text-muted">{p.email}{p.lastLogin ? ` · last sign-in ${when(p.lastLogin)}` : ''}</p></div>{!p.active ? <Pill tone="red">Access off</Pill> : p.ready ? <Pill tone="green">Active</Pill> : <Pill tone="amber">Password not set</Pill>}</div>
-            <BoxPicker boxes={data.boxes} value={v} onChange={(x) => setEdit({ ...edit, [p.id]: x })} />
-            <div className="flex flex-wrap gap-2">
-              <button className="btn-primary" disabled={busy || !edit[p.id]} onClick={async () => { if (await act(() => admin.put(`/mail/staff/${p.id}`, v), 'Access saved.')) setEdit({ ...edit, [p.id]: undefined }); }}>Save access</button>
-              {p.active && <button className="btn-secondary" disabled={busy} onClick={() => act(() => admin.post(`/mail/staff/${p.id}/invite`), `A new password link was sent to ${p.email}.`)}>{p.ready ? 'Send password link' : 'Send link again'}</button>}
-              <button className={p.active ? 'btn-danger' : 'btn-secondary'} disabled={busy} onClick={() => act(() => admin.put(`/mail/staff/${p.id}`, { active: !p.active }), p.active ? 'Access is off. They are signed out now.' : 'Access is on again.')}>{p.active ? 'Turn access off' : 'Turn access on'}</button>
-            </div>
-          </article>
-        );
-      })}
-    </div>
   );
 }
 
@@ -265,11 +212,11 @@ function SentLog() {
 export default function Mails() {
   const { user } = useAuth();
   const [tab, setTab] = useState('mail');
-  const staff = user?.role === 'mail_staff';
+  const staff = isEmployee(user);
   return (
-    <div><Topbar title="Mails" subtitle="Company mail, who can read it, and what the website sent." /><div className="p-4 sm:p-6">
-      {!staff && <Tabs tabs={[{ value: 'mail', label: 'Mail' }, { value: 'people', label: 'People and access' }, { value: 'log', label: 'Sent by the website' }]} value={tab} onChange={setTab} />}
-      {tab === 'people' && !staff ? <People /> : tab === 'log' && !staff ? <SentLog /> : <MailBrowser />}
+    <div><Topbar title="Mails" subtitle="Company mail and what the website sent. Give people access under Employees." /><div className="p-4 sm:p-6">
+      {!staff && <Tabs tabs={[{ value: 'mail', label: 'Mail' }, { value: 'log', label: 'Sent by the website' }]} value={tab} onChange={setTab} />}
+      {tab === 'log' && !staff ? <SentLog /> : <MailBrowser />}
     </div></div>
   );
 }

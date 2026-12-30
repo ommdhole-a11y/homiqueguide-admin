@@ -154,7 +154,7 @@ export default function SeoPages() {
     <div>
       <Topbar title="SEO Dynamic Pages" subtitle="Manage page templates with dynamic variables" />
 
-      <main className="p-8">
+      <main className="p-4 sm:p-8">
         {error && (
           <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
             {error}

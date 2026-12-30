@@ -69,7 +69,7 @@ export default function Properties() {
   return (
     <>
       <Topbar title="Properties" subtitle="Every India listing: yours, owners', agents' and builders'" />
-      <div className="p-8">
+      <div className="p-4 sm:p-8">
         <div className="mb-4 flex flex-wrap items-center gap-3">
           <form
             className="relative min-w-[240px] flex-1"

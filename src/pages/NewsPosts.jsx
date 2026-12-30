@@ -90,7 +90,7 @@ export default function NewsPosts() {
           <div className="flex aspect-video w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100">
             {n.coverUrl ? <img src={assetUrl(n.coverUrl)} alt="" className="h-full w-full object-cover" /> : <ImageOff className="h-4 w-4 text-muted" />}
           </div>
-          <div className="max-w-md">
+          <div className="w-[22rem] max-w-md whitespace-normal [overflow-wrap:anywhere]">
             <p className="font-medium text-heading">
               {n.featured && <Star className="mr-1 inline h-3.5 w-3.5 fill-amber-400 text-amber-400" title="Lead story" />}
               {n.title}
@@ -174,9 +174,9 @@ export default function NewsPosts() {
   return (
     <div>
       <Topbar title="News & Insights" subtitle="Dated news stories with a named source for the India, UK and US sites. Evergreen guides go in Blog." />
-      <main className="p-8">
+      <main className="p-4 sm:p-8">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Site">
+          <div className="inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Site">
             {TABS.map((r) => {
               const Icon = FLAG[r];
               return (
