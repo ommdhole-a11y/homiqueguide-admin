@@ -23,6 +23,7 @@ import Smart from './pages/platform/Smart';
 import Builders from './pages/platform/Builders';
 import Sales, { PackagePrices } from './pages/platform/Sales';
 import Mails from './pages/platform/Mails';
+import MailSchedule from './pages/platform/MailSchedule';
 import Storage from './pages/platform/Storage';
 import SetPassword from './pages/SetPassword';
 import WhatsApp from './pages/platform/WhatsApp';
@@ -66,6 +67,7 @@ export default function App() {
               <Route path="packages" element={<Sales />} />
               <Route path="package-prices" element={<PackagePrices />} />
               <Route path="mails" element={<Mails />} />
+              <Route path="mail-schedule" element={<MailSchedule />} />
               <Route path="storage" element={<Storage />} />
               <Route path="audit" element={<Trust page="audit" />} />
               <Route path="whatsapp" element={<WhatsApp />} />

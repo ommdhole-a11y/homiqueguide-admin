@@ -22,6 +22,7 @@ import {
   Gauge,
   MessageCircle,
   Mail,
+  CalendarClock,
   HardDrive,
 } from 'lucide-react';
 import { admin } from '../lib/api';
@@ -43,6 +44,7 @@ const navItems = [
 const mailItem = { to: '/mails', label: 'Mails', icon: Mail, count: 'unreadMail' };
 const platformItems = [
   mailItem,
+  { to: '/mail-schedule', label: 'Mail schedule', icon: CalendarClock },
   { to: '/whatsapp', label: 'WhatsApp messages', icon: MessageCircle },
   { to: '/moderation', label: 'Listing moderation', icon: ShieldCheck, count: 'pendingListings' },
   { to: '/members', label: 'Members', icon: UserCog },
