@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import QrCard from '../../components/QrCard';
 import Topbar from '../../components/Topbar';
 import Modal from '../../components/Modal';
-import { API_BASE, admin, api, assetUrl, thumbUrl } from '../../lib/api';
+import { admin, api, assetUrl, thumbUrl } from '../../lib/api';
 import { Empty, ErrorText, Pill, useAdminLoad } from './shared';
 
 const SITE = 'https://homiqueguide.com/builders/';
@@ -49,23 +50,13 @@ export default function Builders() {
           </>
         )}
       </div>
-      <Modal isOpen={Boolean(card)} onClose={() => setCard(null)} title={`QR card: ${card?.name || ''}`} size="md">{card && <QrCard b={card} />}</Modal>
+      <Modal isOpen={Boolean(card)} onClose={() => setCard(null)} title={`QR card: ${card?.name || ''}`} size="md">{card && <QrCard type="builders" slug={card.slug} name={card.name} stamp={card.updatedAt} note="Scanning opens the builder’s page with all projects, prices and contact details. New projects appear there by themselves, so the printed card stays correct." />}</Modal>
       <Modal isOpen={Boolean(edit)} onClose={close} title={edit?.name || 'New builder page'} size="xl">{edit && <BuilderForm key={edit.id || edit.slug} builder={edit} onType={() => { typed.current = true; }} onDone={() => { setEdit(null); reload(); }} />}</Modal>
     </div>
   );
 }
 
 // Send the image on WhatsApp, or print the PDF. Scanning opens the builder's page.
-function QrCard({ b }) {
-  const file = (kind, get) => `${API_BASE}/public/india/builders/${b.slug}/qr.${kind}?${get ? 'download=1&' : ''}v=${encodeURIComponent(b.updatedAt)}`;
-  return (
-    <div className="text-center">
-      <img src={file('png')} width="1240" height="1754" alt={`QR card of ${b.name}`} className="mx-auto h-auto w-full max-w-[280px] rounded-lg border border-slate-200" />
-      <p className="mt-4 text-sm text-muted">Scanning opens the builder’s page with all projects, prices and contact details. New projects appear there by themselves, so the printed card stays correct.</p>
-      <div className="mt-4 flex flex-wrap justify-center gap-3"><a className="btn-primary" href={file('png', true)}>Download image</a><a className="btn-secondary" href={file('pdf', true)}>Download PDF to print</a></div>
-    </div>
-  );
-}
 
 function BuilderForm({ builder, onDone, onType }) {
   const [v, setV] = useState({ ...builder, since: builder.since || '', highlights: builder.highlights.join('\n'), matchNames: builder.matchNames.join('\n') });

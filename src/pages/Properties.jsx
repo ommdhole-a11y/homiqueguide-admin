@@ -2,8 +2,10 @@
 // add/edit form the user dashboard uses.
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, Search, Pencil, Trash2, ExternalLink, Building2, Eye, Heart, Share2, MessageCircle, Phone, Users } from 'lucide-react';
+import { Plus, Search, Pencil, Trash2, ExternalLink, Building2, Eye, Heart, Share2, MessageCircle, Phone, Users, QrCode } from 'lucide-react';
 import Topbar from '../components/Topbar';
+import Modal from '../components/Modal';
+import QrCard from '../components/QrCard';
 import { listings, thumbUrl } from '../lib/api';
 import { useAdminLoad, Tabs, Pill, Empty, ErrorText, when } from './platform/shared';
 import { PURPOSE_LABELS, STATE, TYPE_LABELS, priceText } from '../listing-form/options';
@@ -46,6 +48,7 @@ export default function Properties() {
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
   const [error, setError] = useState('');
+  const [card, setCard] = useState(null);
   const { data, error: loadError, loading, reload } = useAdminLoad(
     () => listings.list({ state, purpose, q: query, page, limit: 25 }).then((r) => ({ data: r })),
     [state, purpose, query, page]
@@ -141,6 +144,7 @@ export default function Properties() {
                           {p.state === 'live' && (
                             <a href={`https://homiqueguide.com/properties/${p.slug}`} target="_blank" rel="noreferrer" className="rounded-lg p-2 text-muted hover:bg-slate-100" title="View on website"><ExternalLink className="h-4 w-4" /></a>
                           )}
+                          {p.state === 'live' && <button onClick={() => setCard(p)} className="rounded-lg p-2 text-muted hover:bg-slate-100" title="QR card" aria-label={`QR card of ${p.title}`}><QrCode className="h-4 w-4" /></button>}
                           <Link to={`/properties/${p.id}`} className="rounded-lg p-2 text-muted hover:bg-slate-100" title="Edit"><Pencil className="h-4 w-4" /></Link>
                           <button onClick={() => remove(p)} className="rounded-lg p-2 text-red-600 hover:bg-red-50" title="Delete"><Trash2 className="h-4 w-4" /></button>
                         </div>
@@ -161,6 +165,7 @@ export default function Properties() {
           </div>
         )}
       </div>
+      <Modal isOpen={Boolean(card)} onClose={() => setCard(null)} title="QR card" size="md">{card && <QrCard type="properties" slug={card.slug} name={card.title} stamp={card.updatedAt} note="Scanning opens this property on the website with photos, price and details. It works while the listing is live." />}</Modal>
     </>
   );
 }
