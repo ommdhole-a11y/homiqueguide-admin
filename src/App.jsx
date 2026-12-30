@@ -21,7 +21,10 @@ import Members from './pages/platform/Members';
 import Trust from './pages/platform/Trust';
 import Smart from './pages/platform/Smart';
 import Builders from './pages/platform/Builders';
-import Sales, { PackagePrices, PartnerProgramme } from './pages/platform/Sales';
+import Sales, { PackagePrices } from './pages/platform/Sales';
+import Mails from './pages/platform/Mails';
+import Storage from './pages/platform/Storage';
+import SetPassword from './pages/SetPassword';
 import WhatsApp from './pages/platform/WhatsApp';
 
 export default function App() {
@@ -31,6 +34,7 @@ export default function App() {
         <BrowserRouter>
           <Routes>
             <Route path="/login" element={<Login />} />
+            <Route path="/set-password" element={<SetPassword />} />
             <Route
               element={
                 <ProtectedRoute>
@@ -61,7 +65,8 @@ export default function App() {
               <Route path="builder-pages" element={<Builders />} />
               <Route path="packages" element={<Sales />} />
               <Route path="package-prices" element={<PackagePrices />} />
-              <Route path="partner-programme" element={<PartnerProgramme />} />
+              <Route path="mails" element={<Mails />} />
+              <Route path="storage" element={<Storage />} />
               <Route path="audit" element={<Trust page="audit" />} />
               <Route path="whatsapp" element={<WhatsApp />} />
             </Route>

@@ -21,9 +21,11 @@ import {
   Percent,
   Gauge,
   MessageCircle,
-  Handshake,
+  Mail,
+  HardDrive,
 } from 'lucide-react';
 import { admin } from '../lib/api';
+import { useAuth } from '../context/AuthContext';
 
 const navItems = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -38,7 +40,9 @@ const navItems = [
 ];
 
 // Marketplace (owner, agent and builder accounts). Counts come from /api/admin/overview.
+const mailItem = { to: '/mails', label: 'Mails', icon: Mail, count: 'unreadMail' };
 const platformItems = [
+  mailItem,
   { to: '/whatsapp', label: 'WhatsApp messages', icon: MessageCircle },
   { to: '/moderation', label: 'Listing moderation', icon: ShieldCheck, count: 'pendingListings' },
   { to: '/members', label: 'Members', icon: UserCog },
@@ -49,8 +53,8 @@ const platformItems = [
   { to: '/builder-pages', label: 'Builder pages', icon: HardHat },
   { to: '/package-prices', label: 'Package prices', icon: Tag },
   { to: '/packages', label: 'Packages & payments', icon: Wallet, count: 'pendingPayments' },
-  { to: '/partner-programme', label: 'Partner programme', icon: Handshake, count: 'partnerApplications' },
   { to: '/rates', label: 'Rates & scores', icon: Percent },
+  { to: '/storage', label: 'Image storage', icon: HardDrive },
   { to: '/usage', label: 'AI & WhatsApp usage', icon: Gauge },
   { to: '/audit', label: 'Audit log', icon: ScrollText },
 ];
@@ -63,10 +67,14 @@ const linkClass = ({ isActive }) =>
 export default function Sidebar() {
   const location = useLocation();
   const [counts, setCounts] = useState({});
+  const mailOnly = useAuth().user?.role === 'mail_staff';
 
   useEffect(() => {
-    admin.get('/overview').then((r) => setCounts(r.data || {})).catch(() => {});
-  }, [location.pathname]);
+    const load = () => (mailOnly ? admin.get('/mail/unread').then((r) => ({ unreadMail: r.data.unread })) : admin.get('/overview').then((r) => r.data || {})).then(setCounts).catch(() => {});
+    load();
+    window.addEventListener('hq-counts', load); // a mail was read
+    return () => window.removeEventListener('hq-counts', load);
+  }, [location.pathname, mailOnly]);
 
   return (
     <aside className="fixed inset-y-0 left-0 z-30 flex w-64 flex-col border-r border-slate-200 bg-white">
@@ -76,14 +84,14 @@ export default function Sidebar() {
       </div>
 
       <nav className="flex-1 space-y-1 overflow-y-auto p-4">
-        {navItems.map(({ to, label, icon: Icon, end }) => (
+        {(mailOnly ? [] : navItems).map(({ to, label, icon: Icon, end }) => (
           <NavLink key={to} to={to} end={end} className={linkClass}>
             <Icon className="h-5 w-5 shrink-0" />
             {label}
           </NavLink>
         ))}
-        <p className="px-3 pb-1 pt-5 text-[11px] font-semibold uppercase tracking-wider text-muted">Marketplace</p>
-        {platformItems.map(({ to, label, icon: Icon, count }) => (
+        {!mailOnly && <p className="px-3 pb-1 pt-5 text-[11px] font-semibold uppercase tracking-wider text-muted">Marketplace</p>}
+        {(mailOnly ? [mailItem] : platformItems).map(({ to, label, icon: Icon, count }) => (
           <NavLink key={to} to={to} className={linkClass}>
             <Icon className="h-5 w-5 shrink-0" />
             <span className="flex-1">{label}</span>

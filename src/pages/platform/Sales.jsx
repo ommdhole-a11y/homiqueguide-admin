@@ -123,7 +123,7 @@ function GiveLeads({ sub, onDone }) {
       {msg && <div role="status" className="rounded-lg bg-slate-100 px-4 py-3"><p className="font-medium text-heading">{msg.done} given.{msg.skipped.length > 0 && ` ${msg.skipped.length} skipped: ${[...new Set(msg.skipped.map((s) => s.reason))].join(', ')}.`}</p>{msg.done > 0 && sub.user_phone && <a className="mt-1 inline-block font-semibold text-primary underline" href={wa} target="_blank" rel="noreferrer">Tell the broker on WhatsApp</a>}</div>}
       <input className="input-field" placeholder="Search by name, phone, city or area" aria-label="Search leads" value={q} onChange={(e) => setQ(e.target.value)} />
       {!free.length ? <Empty>{list.loading ? 'Loading…' : 'No free lead. Only enquiries made to HomiqueGuide itself are listed, never those for a member’s own property.'}</Empty> : <ul className="max-h-80 divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200">{free.map((l) => <li key={l.id}><label className="flex cursor-pointer gap-3 px-4 py-3 hover:bg-slate-50"><input type="checkbox" className="mt-1" checked={pick.includes(l.id)} onChange={(e) => setPick(e.target.checked ? [...pick, l.id] : pick.filter((x) => x !== l.id))} /><span className="min-w-0"><b className="text-heading">{l.name}</b> {l.phone} <span className="text-muted">{l.interest} · {l.source || 'contact'} · {when(l.createdAt)}</span><span className="line-clamp-2 block text-body">{l.message}</span></span></label></li>)}</ul>}
-      <label className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4"><input type="checkbox" className="mt-1" checked={consent} onChange={(e) => setConsent(e.target.checked)} /><span>I checked that these people agreed to be contacted by a partner broker. The normal contact form does not ask for this, so call them first.</span></label>
+      <label className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4"><input type="checkbox" className="mt-1" checked={consent} onChange={(e) => setConsent(e.target.checked)} /><span>I checked that these people agreed to be contacted by a broker. The normal contact form does not ask for this, so call them first.</span></label>
       <button className="btn-primary" disabled={busy || !pick.length || !consent} onClick={send}>Give {pick.length || ''} {pick.length === 1 ? 'lead' : 'leads'}</button>
       {list.data?.given.length > 0 && <details><summary className="cursor-pointer font-semibold text-heading">Already given ({list.data.given.length})</summary><ul className="mt-2 space-y-1">{list.data.given.map((g) => <li key={g.id} className="flex items-center gap-2">{g.name} {g.phone} <State s={g.status} /> <span className="text-muted">{when(g.createdAt)}</span></li>)}</ul></details>}
     </div>
@@ -133,7 +133,7 @@ function GiveLeads({ sub, onDone }) {
 // ------------------------------------------------ packages
 
 const BLANK = { code: '', audience: 'owner', name: '', description: '', price: null, durationDays: 30, gstRate: 0, gstInclusive: true, leadMin: null, leadMax: null, features: [], entitlements: {}, refundPolicy: '', popular: false, active: false, sortOrder: 100 };
-const WHO = { owner: 'Property owners', agent: 'Brokers and agents', developer: 'Builders', partner: 'Channel partners' };
+const WHO = { owner: 'Property owners', agent: 'Brokers and agents', developer: 'Builders' };
 const PROMOS = { featured: 'Featured place', badge: 'Featured badge', priority: 'Priority support (by your team)', campaign: 'Campaign (by your team)', social: 'Social media post (by your team)' };
 const FLAGS = { landing_page: 'Own page on the website', ai_lead_score: 'Lead score', crm_export: 'Download leads', project_qa: 'Project answers' };
 
@@ -357,40 +357,4 @@ export default function Sales() {
   const [tab, setTab] = useState('orders');
   const C = TABS.find((t) => t[0] === tab)[2];
   return <div><Topbar title="Packages and payments" subtitle="Orders, package leads, promotions, coupons and refunds." /><div className="p-8"><Tabs tabs={TABS.map(([value, label]) => ({ value, label }))} value={tab} onChange={setTab} /><C /></div></div>;
-}
-
-// ------------------------------------------------ partner programme (own page)
-
-const NEXT = { submitted: ['under_review', 'approved', 'rejected'], under_review: ['approved', 'rejected'], approved: ['suspended'], suspended: ['approved'], rejected: ['under_review'] };
-const DO = { under_review: 'Start review', approved: 'Approve', rejected: 'Reject', suspended: 'Suspend' };
-export function PartnerProgramme() {
-  const list = useAdminLoad(() => admin.get('/partners'));
-  const com = useAdminLoad(() => admin.get('/partner-commissions'));
-  const { err, busy, act } = useAct(list.reload, com.reload);
-  const [tab, setTab] = useState('people');
-  const [v, setV] = useState({});
-  const up = (id, k, x) => setV({ ...v, [id]: { ...v[id], [k]: x } });
-  return (
-    <div><Topbar title="Partner programme" subtitle="People who refer owners, brokers and builders to HomiqueGuide." /><div className="p-8">
-      <Tabs tabs={[{ value: 'people', label: 'Applications and partners' }, { value: 'money', label: 'Commission' }]} value={tab} onChange={setTab} />
-      <ErrorText>{err || list.error || com.error}</ErrorText>
-      {tab === 'people' ? (!list.data?.length ? <Empty>No applications yet.</Empty> : <div className="space-y-4">{list.data.map((p) => { const f = v[p.id] || {}; return (
-        <article key={p.id} className="card p-5 text-sm">
-          <div className="flex flex-wrap items-center gap-3"><p className="flex-1 font-semibold text-heading">{p.name} <span className="font-normal text-muted">{p.phone} · {p.email} · {p.city}</span></p>{p.code && <code className="rounded bg-slate-100 px-2 py-1">{p.code}</code>}<State s={p.status} /></div>
-          <p className="mt-2 text-body">{[p.business_name, p.category, p.experience, p.message].filter(Boolean).join(' · ')}</p>
-          <p className="mt-1 text-muted">Applied {when(p.created_at)} · {p.referrals} enquiries · {p.sales} paid orders{p.note && ` · Note: ${p.note}`}</p>
-          <div className="mt-3 flex flex-wrap items-end gap-2">
-            <F label="Commission %"><input type="number" min="0" max="50" step="0.1" placeholder="Not agreed" className="input-field w-32" value={f.pct ?? p.commission_pct ?? ''} onChange={(e) => up(p.id, 'pct', e.target.value)} /></F><button className="btn-secondary" disabled={busy || f.pct === undefined} onClick={() => act(() => admin.post(`/partners/${p.id}`, { commissionPct: f.pct }))}>Save rate</button>
-            <input className="input-field w-64" placeholder="Note (needed to reject or suspend)" aria-label="Note" value={f.note || ''} onChange={(e) => up(p.id, 'note', e.target.value)} />
-            {NEXT[p.status].map((s) => <button key={s} className={['rejected', 'suspended'].includes(s) ? 'btn-danger' : 'btn-primary'} disabled={busy} onClick={() => act(() => admin.post(`/partners/${p.id}`, { status: s, note: f.note || '' }))}>{DO[s]}</button>)}
-          </div>
-        </article>
-      ); })}</div>) : (!com.data?.length ? <Empty>No commission yet. It is added when a referred order is paid and the partner has a rate.</Empty> : <div className="card divide-y divide-slate-100">{com.data.map((c) => (
-        <div key={c.id} className="flex flex-wrap items-center gap-3 px-5 py-4 text-sm"><span className="min-w-0 flex-1"><b className="text-heading">{c.name} · {rupees(c.amount_paise / 100)}</b><span className="block text-muted">{c.pct}% of {rupees(c.base_paise / 100)} · {c.number} · {when(c.created_at)}{c.reference && ` · ref ${c.reference}`}</span></span><State s={c.status} />
-          {c.status === 'pending' && <button className="btn-primary" disabled={busy} onClick={() => act(() => admin.post(`/partner-commissions/${c.id}`, { status: 'approved' }))}>Approve</button>}
-          {c.status === 'approved' && <><input className="input-field w-48" placeholder="Bank reference" aria-label="Bank reference" value={v[c.id]?.ref || ''} onChange={(e) => up(c.id, 'ref', e.target.value)} /><button className="btn-primary" disabled={busy} onClick={() => act(() => admin.post(`/partner-commissions/${c.id}`, { status: 'paid', reference: v[c.id]?.ref }))}>I paid it</button></>}
-          {['pending', 'approved'].includes(c.status) && <button className="btn-secondary" disabled={busy} onClick={() => act(() => admin.post(`/partner-commissions/${c.id}`, { status: 'cancelled' }))}>Cancel</button>}</div>
-      ))}</div>)}
-    </div></div>
-  );
 }

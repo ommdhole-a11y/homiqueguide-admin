@@ -49,6 +49,16 @@ export async function request(path, options = {}) {
   return payload;
 }
 
+// Saves a file that needs the login, under its own name.
+export async function downloadFile(path, name) {
+  const res = await fetch(`${API_BASE}${path}`, { headers: { Authorization: `Bearer ${getToken()}` } });
+  if (!res.ok) throw new Error((await res.json().catch(() => null))?.error || 'The file could not be opened.');
+  const url = URL.createObjectURL(await res.blob());
+  const a = Object.assign(document.createElement('a'), { href: url, download: name });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
 export const api = {
   login: (email, password) =>
     request('/auth/login', {

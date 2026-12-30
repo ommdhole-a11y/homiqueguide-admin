@@ -5,7 +5,7 @@ import Modal from '../../components/Modal';
 import { admin } from '../../lib/api';
 import { useAdminLoad, Tabs, Pill, Empty, ErrorText, when } from './shared';
 
-const ROLES = ['', 'buyer', 'tenant', 'owner', 'agent', 'broker', 'agency', 'developer', 'channel_partner'];
+const ROLES = ['', 'buyer', 'tenant', 'owner', 'agent', 'broker', 'agency', 'developer'];
 
 export default function Members() {
   const [tab, setTab] = useState('users');
