@@ -42,6 +42,7 @@ const SOURCE = {
   packages_developer: 'Packages page: builder',
   packages_partner: 'Packages page: partner',
   dealer_page: 'Broker’s own page',
+  builder_page: 'Builder’s own page',
   visit_booking: 'Visit booking',
   whatsapp: 'WhatsApp bot',
   walk_in: 'Walk-in',
