@@ -146,7 +146,7 @@ export default function NewsEditor() {
   return (
     <div>
       <Topbar title={id ? 'Edit story' : 'New story'} subtitle="Headline, key points, story, source and lead-story settings" />
-      <main className="p-8">
+      <main className="p-4 sm:p-8">
         <Link to="/news" className="mb-5 inline-flex items-center gap-1 text-sm font-medium text-muted hover:text-primary">
           <ArrowLeft className="h-4 w-4" /> All stories
         </Link>

@@ -362,7 +362,7 @@ export default function Leads() {
     <div>
       <Topbar title="Leads Management" subtitle="Property, WhatsApp, contact form and dealer leads, each in its own tab" />
 
-      <main className="p-8">
+      <main className="p-4 sm:p-8">
         {error && <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
 
         <div role="tablist" aria-label="Lead type" className="mb-3 flex gap-2 overflow-x-auto pb-1">

@@ -219,7 +219,7 @@ function Bulk({ d, reload, goTexts }) {
       <section className="card p-5">
         <h2 className="font-semibold text-heading">1. Upload your Excel file</h2>
         <p className="mt-1 text-sm text-muted">One column with names, one with mobile numbers. Up to 5,000 rows. <button type="button" className="inline-flex items-center gap-1 font-semibold text-primary" onClick={sample}><Download className="h-3.5 w-3.5" /> Download a sample</button></p>
-        <label className="mt-4 flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-slate-300 p-8 text-center hover:border-primary">
+        <label className="mt-4 flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-slate-300 p-4 sm:p-8 text-center hover:border-primary">
           {file ? <FileSpreadsheet className="h-8 w-8 text-emerald-600" /> : <Upload className="h-8 w-8 text-muted" />}
           <span className="text-sm font-semibold text-heading">{file ? file.name : 'Choose an Excel (.xlsx) or .csv file'}</span>
           <input type="file" accept=".xlsx,.csv" className="sr-only" onClick={(e) => { e.target.value = ''; }} onChange={(e) => read(e.target.files[0])} />
@@ -335,7 +335,7 @@ export default function WhatsApp() {
   return (
     <div>
       <Topbar title="WhatsApp messages" subtitle="Messages HomiqueGuide sends first: automatic ones and bulk campaigns." />
-      <div className="p-8">
+      <div className="p-4 sm:p-8">
         {!d ? (error ? <ErrorText>{error}</ErrorText> : <Empty>Loading…</Empty>) : (
           <>
             {note}

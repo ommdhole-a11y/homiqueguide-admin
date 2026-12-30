@@ -1,5 +1,6 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { canOpen, firstPage } from '../lib/access';
 
 export default function ProtectedRoute({ children }) {
   const { isAuthenticated, user } = useAuth();
@@ -9,8 +10,8 @@ export default function ProtectedRoute({ children }) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  // People with mail access open only Mails; the API refuses the rest as well.
-  if (user.role === 'mail_staff' && location.pathname !== '/mails') return <Navigate to="/mails" replace />;
+  // Employees open only their own sections; the API refuses the rest as well.
+  if (!canOpen(user, location.pathname)) return <Navigate to={firstPage(user)} replace />;
 
   return children;
 }

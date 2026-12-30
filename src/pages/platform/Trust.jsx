@@ -134,7 +134,7 @@ export default function Trust({ page }) {
   return (
     <div>
       <Topbar title={title} subtitle={subtitle} />
-      <div className="p-8"><C /></div>
+      <div className="p-4 sm:p-8"><C /></div>
     </div>
   );
 }

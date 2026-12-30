@@ -167,7 +167,7 @@ export default function BlogEditor() {
   return (
     <div>
       <Topbar title={id ? 'Edit post' : 'New post'} subtitle="Article, cover image, FAQs and search details" />
-      <main className="p-8">
+      <main className="p-4 sm:p-8">
         <Link to="/blog" className="mb-5 inline-flex items-center gap-1 text-sm font-medium text-muted hover:text-primary">
           <ArrowLeft className="h-4 w-4" /> All posts
         </Link>

@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { useAuth } from '../../context/AuthContext';
+import { isEmployee } from '../../lib/access';
 import Topbar from '../../components/Topbar';
 import Modal from '../../components/Modal';
 import { admin, API_BASE, AUTH_TOKEN_KEY } from '../../lib/api';
@@ -355,6 +357,8 @@ const TABS = [['orders', 'Orders', Orders], ['running', 'Active packages and lea
 export const PackagePrices = () => <div><Topbar title="Package prices" subtitle="Change a price, the days, or what is shown on the website." /><div className="p-4 sm:p-8"><Plans /></div></div>;
 export default function Sales() {
   const [tab, setTab] = useState('orders');
+  // Business details and the sales switch stay with the admin.
+  const tabs = isEmployee(useAuth().user) ? TABS.filter((t) => t[0] !== 'setup') : TABS;
   const C = TABS.find((t) => t[0] === tab)[2];
-  return <div><Topbar title="Packages and payments" subtitle="Orders, package leads, promotions, coupons and refunds." /><div className="p-8"><Tabs tabs={TABS.map(([value, label]) => ({ value, label }))} value={tab} onChange={setTab} /><C /></div></div>;
+  return <div><Topbar title="Packages and payments" subtitle="Orders, package leads, promotions, coupons and refunds." /><div className="p-4 sm:p-8"><Tabs tabs={tabs.map(([value, label]) => ({ value, label }))} value={tab} onChange={setTab} /><C /></div></div>;
 }

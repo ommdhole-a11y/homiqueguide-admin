@@ -38,6 +38,9 @@ export async function request(path, options = {}) {
   }
 
   if (!res.ok) {
+    // An employee touched something outside their access, or the login ended.
+    if (res.status === 403 && options.method) window.dispatchEvent(new CustomEvent('hq-denied', { detail: payload?.error || 'Your account cannot do this.' }));
+    if (res.status === 401 && token && !options.skipAuth) window.dispatchEvent(new Event('hq-signed-out'));
     const err = new Error(payload?.error || `Request failed (${res.status})`);
     // Field errors and missing details for forms (e.g. the listing form).
     err.status = res.status;

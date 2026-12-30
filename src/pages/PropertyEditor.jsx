@@ -12,7 +12,7 @@ export default function PropertyEditor() {
   return (
     <>
       <Topbar title={id ? 'Edit property' : 'Add property'} subtitle="Same form as owners, agents and builders use" />
-      <div className="mx-auto max-w-5xl p-8">
+      <div className="mx-auto max-w-5xl p-4 sm:p-8">
         <Link to="/properties" className="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-primary">
           <ArrowLeft className="h-4 w-4" /> All properties
         </Link>

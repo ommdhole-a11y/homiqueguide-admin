@@ -75,7 +75,7 @@ export default function SettingsPage() {
     <div>
       <Topbar title="Settings" subtitle="Configure regional site settings used by all websites" />
 
-      <main className="p-8">
+      <main className="p-4 sm:p-8">
         {error && (
           <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
             {error}
