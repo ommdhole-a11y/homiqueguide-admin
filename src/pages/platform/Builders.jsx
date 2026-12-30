@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Topbar from '../../components/Topbar';
 import Modal from '../../components/Modal';
-import { admin, api, assetUrl, thumbUrl } from '../../lib/api';
+import { API_BASE, admin, api, assetUrl, thumbUrl } from '../../lib/api';
 import { Empty, ErrorText, Pill, useAdminLoad } from './shared';
 
 const SITE = 'https://homiqueguide.com/builders/';
@@ -12,6 +12,7 @@ const slugOf = (s) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '
 export default function Builders() {
   const { data, error, loading, reload } = useAdminLoad(() => admin.get('/builders'));
   const [edit, setEdit] = useState(null);
+  const [card, setCard] = useState(null);
   const typed = useRef(false);
   const open = (b) => { typed.current = false; setEdit(b); };
   const close = () => { if (!typed.current || window.confirm('Close without saving your changes?')) setEdit(null); };
@@ -32,6 +33,7 @@ export default function Builders() {
                   <span className="flex h-12 w-20 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white p-1">{b.logoUrl ? <img src={thumbUrl(b.logoUrl)} alt="" className="max-h-full max-w-full object-contain" /> : <span className="text-xs text-muted">No logo</span>}</span>
                   <span className="min-w-0 flex-1"><b className="block text-heading">{b.name}</b><span className="text-muted">{b.projects} live {b.projects === 1 ? 'project' : 'projects'}, {b.enquiries} {b.enquiries === 1 ? 'enquiry' : 'enquiries'}</span></span>
                   <Pill tone={b.active ? 'green' : 'gray'}>{b.active ? 'live' : 'hidden'}</Pill>
+                  {b.active && <button className="btn-secondary" onClick={() => setCard(b)}>QR card</button>}
                   {b.active && <a className="btn-secondary" href={`${SITE}${b.slug}`} target="_blank" rel="noreferrer">Open page</a>}
                   <button className="btn-secondary" onClick={() => open(b)}>Edit</button>
                 </li>
@@ -47,7 +49,20 @@ export default function Builders() {
           </>
         )}
       </div>
+      <Modal isOpen={Boolean(card)} onClose={() => setCard(null)} title={`QR card: ${card?.name || ''}`} size="md">{card && <QrCard b={card} />}</Modal>
       <Modal isOpen={Boolean(edit)} onClose={close} title={edit?.name || 'New builder page'} size="xl">{edit && <BuilderForm key={edit.id || edit.slug} builder={edit} onType={() => { typed.current = true; }} onDone={() => { setEdit(null); reload(); }} />}</Modal>
+    </div>
+  );
+}
+
+// Send the image on WhatsApp, or print the PDF. Scanning opens the builder's page.
+function QrCard({ b }) {
+  const file = (kind, get) => `${API_BASE}/public/india/builders/${b.slug}/qr.${kind}?${get ? 'download=1&' : ''}v=${encodeURIComponent(b.updatedAt)}`;
+  return (
+    <div className="text-center">
+      <img src={file('png')} width="1240" height="1754" alt={`QR card of ${b.name}`} className="mx-auto h-auto w-full max-w-[280px] rounded-lg border border-slate-200" />
+      <p className="mt-4 text-sm text-muted">Scanning opens the builder’s page with all projects, prices and contact details. New projects appear there by themselves, so the printed card stays correct.</p>
+      <div className="mt-4 flex flex-wrap justify-center gap-3"><a className="btn-primary" href={file('png', true)}>Download image</a><a className="btn-secondary" href={file('pdf', true)}>Download PDF to print</a></div>
     </div>
   );
 }
