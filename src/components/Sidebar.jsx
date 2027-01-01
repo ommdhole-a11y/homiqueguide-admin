@@ -26,6 +26,7 @@ import {
   HardDrive,
   IdCard,
   KeyRound,
+  Trash2,
 } from 'lucide-react';
 import { admin } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
@@ -60,6 +61,7 @@ const platformItems = [
   { to: '/rates', label: 'Rates & scores', icon: Percent },
   { to: '/storage', label: 'Image storage', icon: HardDrive },
   { to: '/usage', label: 'AI & WhatsApp usage', icon: Gauge },
+  { to: '/deleted', label: 'Deleted items', icon: Trash2 },
   { to: '/employees', label: 'Employees', icon: IdCard },
   { to: '/audit', label: 'Audit log', icon: ScrollText },
 ];

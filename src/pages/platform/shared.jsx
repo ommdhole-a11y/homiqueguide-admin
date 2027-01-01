@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 
 export function useAdminLoad(fn, deps = []) {
-  const [state, setState] = useState({ data: null, error: '', loading: true });
+  const [state, setState] = useState({ data: null, total: null, error: '', loading: true });
   const load = useCallback(() => {
     setState((s) => ({ ...s, loading: true }));
     fn()
-      .then((r) => setState({ data: r.data, error: '', loading: false }))
-      .catch((e) => setState({ data: null, error: e.message, loading: false }));
+      .then((r) => setState({ data: r.data, total: r.total ?? null, error: '', loading: false }))
+      .catch((e) => setState({ data: null, total: null, error: e.message, loading: false }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
   useEffect(load, [load]);
@@ -25,6 +25,19 @@ export function Tabs({ tabs, value, onChange }) {
           {t.label}
         </button>
       ))}
+    </div>
+  );
+}
+
+// Previous / Next under a list that the server sends one page at a time.
+export function Pager({ page, limit, total, onPage }) {
+  const pages = Math.ceil((total || 0) / limit);
+  if (pages < 2) return null;
+  return (
+    <div className="mt-4 flex items-center justify-end gap-3 text-sm">
+      <button type="button" className="btn-secondary" disabled={page <= 1} onClick={() => onPage(page - 1)}>Previous</button>
+      <span className="text-muted">Page {page} of {pages} ({total})</span>
+      <button type="button" className="btn-secondary" disabled={page >= pages} onClick={() => onPage(page + 1)}>Next</button>
     </div>
   );
 }

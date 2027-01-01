@@ -3,8 +3,9 @@ import { Check, X, MessageSquareWarning, ExternalLink, FileText } from 'lucide-r
 import Topbar from '../../components/Topbar';
 import Modal from '../../components/Modal';
 import { admin, assetUrl, SITE_FOR_REGION } from '../../lib/api';
-import { useAdminLoad, Tabs, Pill, Empty, ErrorText, when, money } from './shared';
+import { useAdminLoad, Tabs, Pill, Empty, ErrorText, Pager, when, money } from './shared';
 
+const LIMIT = 50;
 const TABS = [
   { value: 'pending', label: 'Waiting for review' },
   { value: 'changes_requested', label: 'Changes requested' },
@@ -33,7 +34,7 @@ function Detail({ p }) {
           </div>
         ) : <p className="text-sm text-red-600">No photos.</p>}
         {[...(p.floorPlans || []), ...(p.documents || [])].map((d) => (
-          <a key={d.url} href={assetUrl(d.url)} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-sm text-primary"><FileText className="h-4 w-4" /> {d.caption || d.url.split('/').pop()}</a>
+          <a key={d.url} href={assetUrl(d.viewUrl || d.url)} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-sm text-primary"><FileText className="h-4 w-4" /> {d.caption || d.url.split('/').pop()}</a>
         ))}
         {p.videoUrl && <a href={p.videoUrl} target="_blank" rel="noreferrer" className="text-sm text-primary">Video link</a>}
       </div>
@@ -62,11 +63,12 @@ function Detail({ p }) {
 
 export default function Moderation() {
   const [status, setStatus] = useState('pending');
+  const [page, setPage] = useState(1);
   const [open, setOpen] = useState(null);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  const list = useAdminLoad(() => admin.get('/moderation', { status }), [status]);
+  const list = useAdminLoad(() => admin.get('/moderation', { status, page, limit: LIMIT }), [status, page]);
 
   const act = async (action) => {
     setBusy(true);
@@ -87,7 +89,7 @@ export default function Moderation() {
     <div>
       <Topbar title="Listing moderation" subtitle="Listings posted by owners, agents and builders go live only after approval." />
       <div className="p-4 sm:p-8">
-        <Tabs tabs={TABS} value={status} onChange={setStatus} />
+        <Tabs tabs={TABS} value={status} onChange={(v) => { setStatus(v); setPage(1); }} />
         <ErrorText>{list.error}</ErrorText>
         {list.loading && !list.data ? <Empty>Loading…</Empty> : !list.data?.length ? <Empty>Nothing here.</Empty> : (
           <div className="card divide-y divide-slate-100">
@@ -105,6 +107,7 @@ export default function Moderation() {
             ))}
           </div>
         )}
+        <Pager page={page} limit={LIMIT} total={list.total} onPage={setPage} />
       </div>
       <Modal isOpen={Boolean(open)} onClose={() => setOpen(null)} title={open?.title || ''} size="xl">
         {open && (

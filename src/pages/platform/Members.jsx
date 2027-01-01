@@ -3,8 +3,9 @@ import { Search, BadgeCheck } from 'lucide-react';
 import Topbar from '../../components/Topbar';
 import Modal from '../../components/Modal';
 import { admin } from '../../lib/api';
-import { useAdminLoad, Tabs, Pill, Empty, ErrorText, when } from './shared';
+import { useAdminLoad, Tabs, Pill, Empty, ErrorText, Pager, when } from './shared';
 
+const LIMIT = 50;
 const ROLES = ['', 'buyer', 'tenant', 'owner', 'agent', 'broker', 'agency', 'developer'];
 
 export default function Members() {
@@ -13,11 +14,12 @@ export default function Members() {
   const [search, setSearch] = useState('');
   const [role, setRole] = useState('');
   const [status, setStatus] = useState('');
+  const [page, setPage] = useState(1);
   const [target, setTarget] = useState(null);
   const [reason, setReason] = useState('');
   const [err, setErr] = useState('');
-  const users = useAdminLoad(() => (tab === 'users' ? admin.get('/users', { q: search, role, status }) : Promise.resolve({ data: null })), [tab, search, role, status]);
-  const orgs = useAdminLoad(() => (tab === 'orgs' ? admin.get('/organizations') : Promise.resolve({ data: null })), [tab]);
+  const users = useAdminLoad(() => (tab === 'users' ? admin.get('/users', { q: search, role, status, page, limit: LIMIT }) : Promise.resolve({ data: null })), [tab, search, role, status, page]);
+  const orgs = useAdminLoad(() => (tab === 'orgs' ? admin.get('/organizations', { page, limit: LIMIT }) : Promise.resolve({ data: null })), [tab, page]);
 
   const setUserStatus = async (u, next) => {
     setErr('');
@@ -35,17 +37,17 @@ export default function Members() {
     <div>
       <Topbar title="Members" subtitle="Accounts created on my.homiqueguide.com and the companies they run." />
       <div className="p-4 sm:p-8">
-        <Tabs tabs={[{ value: 'users', label: 'Users' }, { value: 'orgs', label: 'Companies' }]} value={tab} onChange={setTab} />
+        <Tabs tabs={[{ value: 'users', label: 'Users' }, { value: 'orgs', label: 'Companies' }]} value={tab} onChange={(v) => { setTab(v); setPage(1); }} />
         <ErrorText>{err || users.error || orgs.error}</ErrorText>
         {tab === 'users' && (
           <>
-            <form className="mb-4 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); setSearch(q); }}>
+            <form className="mb-4 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); setSearch(q); setPage(1); }}>
               <div className="relative min-w-[240px] flex-1">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
                 <input className="input-field pl-9" placeholder="Name, email or mobile" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search users" />
               </div>
-              <select className="input-field w-auto" value={role} onChange={(e) => setRole(e.target.value)} aria-label="Role">{ROLES.map((r) => <option key={r} value={r}>{r ? r.replace('_', ' ') : 'All roles'}</option>)}</select>
-              <select className="input-field w-auto" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status"><option value="">Any status</option><option value="active">Active</option><option value="suspended">Suspended</option></select>
+              <select className="input-field w-auto" value={role} onChange={(e) => { setRole(e.target.value); setPage(1); }} aria-label="Role">{ROLES.map((r) => <option key={r} value={r}>{r ? r.replace('_', ' ') : 'All roles'}</option>)}</select>
+              <select className="input-field w-auto" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} aria-label="Status"><option value="">Any status</option><option value="active">Active</option><option value="suspended">Suspended</option></select>
               <button className="btn-primary">Search</button>
             </form>
             {users.loading && !users.data ? <Empty>Loading…</Empty> : !users.data?.length ? <Empty>No users found.</Empty> : (
@@ -92,6 +94,7 @@ export default function Members() {
             </table>
           </div>
         ))}
+        <Pager page={page} limit={LIMIT} total={tab === 'users' ? users.total : orgs.total} onPage={setPage} />
       </div>
       <Modal isOpen={Boolean(target)} onClose={() => setTarget(null)} title={`Suspend ${target?.name || ''}?`} size="sm">
         <div className="space-y-4">

@@ -9,7 +9,7 @@ import { useRegion } from '../context/RegionContext';
 import { api, request, thumbUrl } from '../lib/api';
 import { LEAD_INTERESTS, LEAD_STATUSES } from '../data/constants';
 import { priceText } from '../listing-form/options';
-import { when } from './platform/shared';
+import { Pager, when } from './platform/shared';
 
 const STATUS_STYLE = {
   New: 'bg-primary-light text-primary',
@@ -280,82 +280,87 @@ function LeadDetail({ id, onClose }) {
   );
 }
 
+const LIMIT = 50;
+
 export default function Leads() {
-  const { region, filterByRegion } = useRegion();
-  const [leads, setLeads] = useState([]);
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('All');
-  const [interestFilter, setInterestFilter] = useState('All');
+  const { region } = useRegion();
+  const [list, setList] = useState({ data: [], total: 0, counts: {}, stats: {}, assignees: [] });
+  const [typed, setTyped] = useState('');
   const [error, setError] = useState('');
   const [openId, setOpenId] = useState(null);
-  const [group, setGroup] = useState('all');
-  const [assignedFilter, setAssignedFilter] = useState('All');
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
-  const [picked, setPicked] = useState(() => new Set());
+  const [filters, setFilters] = useState({ group: 'all', status: 'All', interest: 'All', assigned: 'All', from: '', to: '', q: '' });
+  const [page, setPage] = useState(1);
+  const [version, setVersion] = useState(0);
+  const [picked, setPicked] = useState(() => new Map()); // id -> lead, kept while changing pages
   const [assigning, setAssigning] = useState(null);
-  useEffect(() => { setPicked(new Set()); }, [group, region, statusFilter, interestFilter, assignedFilter, from, to, search]);
+  const [saving, setSaving] = useState(false);
+  const { group } = filters;
+  const set = (key, value) => { setFilters((f) => ({ ...f, [key]: value })); setPage(1); setPicked(new Map()); };
+  useEffect(() => { setPage(1); setPicked(new Map()); }, [region]);
+  useEffect(() => {
+    if (typed.trim() === filters.q) return undefined;
+    const t = setTimeout(() => set('q', typed.trim()), 300);
+    return () => clearTimeout(t);
+  }, [typed, filters.q]);
 
-  const load = async () => {
-    try {
-      const res = await api.getLeads(region);
-      setLeads(res.data || []);
-      setError('');
-    } catch (err) {
-      setError(err.message);
-    }
-  };
+  const query = useMemo(() => ({
+    region: region === 'All' ? '' : region,
+    group: group === 'all' ? '' : group,
+    status: filters.status === 'All' ? '' : filters.status,
+    interest: filters.interest === 'All' ? '' : filters.interest,
+    assigned: filters.assigned === 'All' ? '' : filters.assigned,
+    from: filters.from && new Date(`${filters.from}T00:00:00`).toISOString(),
+    to: filters.to && new Date(`${filters.to}T23:59:59.999`).toISOString(),
+    q: filters.q,
+  }), [region, filters]);
 
   useEffect(() => {
-    load();
-  }, [region]);
+    let on = true;
+    api.getLeadPage({ ...query, page, limit: LIMIT })
+      .then((r) => { if (on) { setList({ data: r.data || [], total: r.total ?? r.data.length, counts: r.counts || {}, stats: r.stats || {}, assignees: r.assignees || [] }); setError(''); } })
+      .catch((e) => on && setError(e.message));
+    return () => { on = false; };
+  }, [query, page, version]);
 
-  const inRegion = useMemo(() => filterByRegion(leads), [leads, filterByRegion]);
-  const inGroup = useMemo(() => (group === 'all' ? inRegion : inRegion.filter((l) => l.group === group)), [inRegion, group]);
-  const assignees = useMemo(() => [...new Map(inRegion.filter((l) => l.assignedTo).map((l) => [l.assignedTo, l.assignedName])).entries()], [inRegion]);
-  const filtered = useMemo(() => {
-    let result = inGroup;
-    if (assignedFilter === 'none') result = result.filter((l) => !l.assignedTo);
-    else if (assignedFilter !== 'All') result = result.filter((l) => l.assignedTo === assignedFilter);
-    if (from) result = result.filter((l) => toDate(l.createdAt) >= new Date(`${from}T00:00:00`));
-    if (to) result = result.filter((l) => toDate(l.createdAt) <= new Date(`${to}T23:59:59`));
-    if (statusFilter !== 'All') result = result.filter((l) => l.status === statusFilter);
-    if (interestFilter !== 'All') result = result.filter((l) => l.interest === interestFilter);
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      result = result.filter(
-        (l) =>
-          l.name.toLowerCase().includes(q) ||
-          (l.email || '').toLowerCase().includes(q) ||
-          (l.phone || '').includes(q) ||
-          (l.property?.title || '').toLowerCase().includes(q)
-      );
-    }
-    return result;
-  }, [inGroup, statusFilter, interestFilter, assignedFilter, from, to, search]);
-  const chosen = filtered.filter((l) => picked.has(l.id));
-  const toggle = (id) => setPicked((s) => { const n = new Set(s); if (!n.delete(id)) n.add(id); return n; });
-  const applyAssigned = (rows) => {
-    const m = new Map(rows.map((r) => [r.id, r]));
-    setLeads((ls) => ls.map((l) => m.get(l.id) || l));
-    setAssigning(null); setPicked(new Set());
-  };
+  const leads = list.data;
+  const pages = Math.max(1, Math.ceil(list.total / LIMIT));
+  // The last lead of a page can leave the filter, which empties the page.
+  useEffect(() => { if (page > pages) setPage(pages); }, [page, pages]);
+  const chosen = [...picked.values()];
+  const allPicked = leads.length > 0 && leads.every((l) => picked.has(l.id));
+  const toggle = (rows, on) => setPicked((m) => { const n = new Map(m); rows.forEach((l) => (on ? n.set(l.id, l) : n.delete(l.id))); return n; });
+  const applyAssigned = () => { setAssigning(null); setPicked(new Map()); setVersion((v) => v + 1); };
   const Tab = GROUPS.find((g) => g.key === group);
-
-  const stats = useMemo(() => ({
-    total: inGroup.length,
-    fresh: inGroup.filter((l) => l.status === 'New').length,
-    unassigned: inGroup.filter((l) => !l.assignedTo).length,
-    overdue: inGroup.filter(isOverdue).length,
-  }), [inGroup]);
+  const { stats, counts } = list;
 
   const handleStatusChange = async (id, status) => {
     try {
       await api.updateLead(id, { status });
-      setLeads((ls) => ls.map((l) => (l.id === id ? { ...l, status } : l)));
+      setVersion((v) => v + 1);
     } catch (err) {
       setError(err.message);
     }
+  };
+
+  // The ticked leads, or every lead that matches the filters.
+  const download = async () => {
+    if (chosen.length) return downloadLeads(chosen, group);
+    setSaving(true);
+    try {
+      const rows = new Map();
+      for (let p = 1; ; p += 1) {
+        const r = await api.getLeadPage({ ...query, page: p, limit: 1000 });
+        r.data.forEach((l) => rows.set(l.id, l));
+        if (r.data.length < 1000) break;
+      }
+      downloadLeads([...rows.values()], group);
+      setError('');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+    return undefined;
   };
 
   return (
@@ -367,10 +372,10 @@ export default function Leads() {
 
         <div role="tablist" aria-label="Lead type" className="mb-3 flex gap-2 overflow-x-auto pb-1">
           {GROUPS.map(({ key, label, icon: Icon }) => {
-            const n = key === 'all' ? inRegion.length : inRegion.filter((l) => l.group === key).length;
+            const n = counts[key] || 0;
             const on = group === key;
             return (
-              <button key={key} type="button" role="tab" aria-selected={on} onClick={() => setGroup(key)} className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${on ? 'bg-primary text-white shadow-md shadow-primary/25' : 'bg-white text-body ring-1 ring-slate-200 hover:text-primary hover:ring-primary/40'}`}>
+              <button key={key} type="button" role="tab" aria-selected={on} onClick={() => set('group', key)} className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${on ? 'bg-primary text-white shadow-md shadow-primary/25' : 'bg-white text-body ring-1 ring-slate-200 hover:text-primary hover:ring-primary/40'}`}>
                 <Icon className="h-4 w-4" /> {label} <span className={`rounded-full px-2 py-0.5 text-xs ${on ? 'bg-white/20' : 'bg-slate-100 text-muted'}`}>{n}</span>
               </button>
             );
@@ -379,56 +384,56 @@ export default function Leads() {
         <p className="mb-6 text-sm text-muted">{Tab.hint}</p>
 
         <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard icon={Users} label={group === 'all' ? 'Total leads' : `${Tab.label} leads`} value={stats.total} tone="bg-primary-light text-primary" />
-          <StatCard icon={Inbox} label="New, not contacted" value={stats.fresh} tone="bg-amber-50 text-amber-600" />
-          <StatCard icon={UserPlus} label="Not assigned yet" value={stats.unassigned} tone="bg-emerald-50 text-emerald-600" />
-          <StatCard icon={AlarmClock} label="Follow-up overdue" value={stats.overdue} tone="bg-red-50 text-red-600" />
+          <StatCard icon={Users} label={group === 'all' ? 'Total leads' : `${Tab.label} leads`} value={stats.total ?? 0} tone="bg-primary-light text-primary" />
+          <StatCard icon={Inbox} label="New, not contacted" value={stats.fresh ?? 0} tone="bg-amber-50 text-amber-600" />
+          <StatCard icon={UserPlus} label="Not assigned yet" value={stats.unassigned ?? 0} tone="bg-emerald-50 text-emerald-600" />
+          <StatCard icon={AlarmClock} label="Follow-up overdue" value={stats.overdue ?? 0} tone="bg-red-50 text-red-600" />
         </div>
 
         <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="relative max-w-sm flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-            <input type="text" placeholder="Search name, phone, email or property..." value={search} onChange={(e) => setSearch(e.target.value)} className="input-field pl-10" />
+            <input type="text" placeholder="Search name, phone, email or property..." value={typed} onChange={(e) => setTyped(e.target.value)} className="input-field pl-10" />
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-2 text-sm text-muted"><Filter className="h-4 w-4" /> Filters:</div>
-            <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="input-field w-auto py-2 text-sm">
+            <select value={filters.status} onChange={(e) => set('status', e.target.value)} className="input-field w-auto py-2 text-sm">
               <option value="All">All Statuses</option>
               {LEAD_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
-            <select value={interestFilter} onChange={(e) => setInterestFilter(e.target.value)} className="input-field w-auto py-2 text-sm">
+            <select value={filters.interest} onChange={(e) => set('interest', e.target.value)} className="input-field w-auto py-2 text-sm">
               <option value="All">All Interests</option>
               {LEAD_INTERESTS.map((i) => <option key={i} value={i}>{INTEREST[i] || i}</option>)}
             </select>
-            <select aria-label="Assigned to" value={assignedFilter} onChange={(e) => setAssignedFilter(e.target.value)} className="input-field w-auto py-2 text-sm">
+            <select aria-label="Assigned to" value={filters.assigned} onChange={(e) => set('assigned', e.target.value)} className="input-field w-auto py-2 text-sm">
               <option value="All">Assigned: anyone</option>
               <option value="none">Not assigned</option>
-              {assignees.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+              {list.assignees.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
             </select>
-            <input type="date" aria-label="From date" title="From date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className="input-field w-auto py-2 text-sm" />
-            <input type="date" aria-label="To date" title="To date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className="input-field w-auto py-2 text-sm" />
+            <input type="date" aria-label="From date" title="From date" value={filters.from} max={filters.to || undefined} onChange={(e) => set('from', e.target.value)} className="input-field w-auto py-2 text-sm" />
+            <input type="date" aria-label="To date" title="To date" value={filters.to} min={filters.from || undefined} onChange={(e) => set('to', e.target.value)} className="input-field w-auto py-2 text-sm" />
           </div>
         </div>
 
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted">
-          {chosen.length > 0 && <strong className="text-primary">{chosen.length} selected · </strong>}Showing {filtered.length} lead{filtered.length !== 1 ? 's' : ''}
+          {chosen.length > 0 && <strong className="text-primary">{chosen.length} selected · </strong>}{list.total} lead{list.total !== 1 ? 's' : ''}
           {region !== 'All' ? ` in ${region}` : ''}
         </p>
           <div className="flex flex-wrap gap-2">
             <button type="button" disabled={!chosen.length} onClick={() => setAssigning(chosen)} title={chosen.length ? '' : 'Tick leads in the list first'} className="btn-secondary inline-flex items-center gap-2 text-sm disabled:cursor-not-allowed disabled:opacity-50"><UserPlus className="h-4 w-4" /> Assign{chosen.length ? ` (${chosen.length})` : ''}</button>
-            <button type="button" disabled={!filtered.length} onClick={() => downloadLeads(chosen.length ? chosen : filtered, group)} className="btn-primary inline-flex items-center gap-2 text-sm disabled:opacity-50"><Download className="h-4 w-4" /> Download {chosen.length ? `selected (${chosen.length})` : `(${filtered.length})`}</button>
+            <button type="button" disabled={!list.total || saving} onClick={download} className="btn-primary inline-flex items-center gap-2 text-sm disabled:opacity-50">{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Download {chosen.length ? `selected (${chosen.length})` : `(${list.total})`}</button>
           </div>
         </div>
 
-        {!filtered.length ? (
+        {!leads.length ? (
           <div className="card p-10 text-center text-sm text-muted">No leads match your filters.</div>
         ) : (
           <div className="card overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-muted">
                 <tr>
-                  <th className="w-10 py-3 pl-4"><input type="checkbox" aria-label="Select all" className="h-4 w-4 accent-primary" checked={chosen.length === filtered.length} onChange={() => setPicked(chosen.length === filtered.length ? new Set() : new Set(filtered.map((l) => l.id)))} /></th>
+                  <th className="w-10 py-3 pl-4"><input type="checkbox" aria-label="Select this page" className="h-4 w-4 accent-primary" checked={allPicked} onChange={() => toggle(leads, !allPicked)} /></th>
                   <th className="px-3 py-3">Lead</th>
                   <th className="px-3 py-3">{['contact', 'dealers', 'packages', 'whatsapp'].includes(group) ? 'Message' : 'Property'}</th>
                   <th className="px-3 py-3">Source</th>
@@ -440,12 +445,12 @@ export default function Leads() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filtered.map((l) => {
+                {leads.map((l) => {
                   const p = l.property;
                   const late = isOverdue(l);
                   return (
                     <tr key={l.id} className="cursor-pointer transition-colors hover:bg-primary-light/30" onClick={() => setOpenId(l.id)}>
-                      <td className="py-3 pl-4" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Select ${l.name}`} className="h-4 w-4 accent-primary" checked={picked.has(l.id)} onChange={() => toggle(l.id)} /></td>
+                      <td className="py-3 pl-4" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Select ${l.name}`} className="h-4 w-4 accent-primary" checked={picked.has(l.id)} onChange={() => toggle([l], !picked.has(l.id))} /></td>
                       <td className="px-3 py-3">
                         <p className="font-semibold text-heading">{l.name}</p>
                         <p className="text-xs text-muted">{l.phone}</p>
@@ -503,6 +508,7 @@ export default function Leads() {
             </table>
           </div>
         )}
+        <Pager page={page} limit={LIMIT} total={list.total} onPage={setPage} />
       </main>
       <AssignModal leads={assigning} onClose={() => setAssigning(null)} onDone={applyAssigned} />
       <LeadDetail id={openId} onClose={() => setOpenId(null)} />

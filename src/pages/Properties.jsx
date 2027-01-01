@@ -57,7 +57,7 @@ export default function Properties() {
   const pages = Math.max(1, Math.ceil((data?.total || 0) / 25));
 
   const remove = async (p) => {
-    if (!window.confirm(`Delete "${p.title}"? It will be removed from the website. Leads stay in the CRM.`)) return;
+    if (!window.confirm(`Delete "${p.title}"? It will be removed from the website. Leads stay in the CRM. You can bring it back from Deleted items for 90 days.`)) return;
     try {
       await listings.remove(p.id);
       reload();

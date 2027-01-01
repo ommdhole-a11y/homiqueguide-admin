@@ -2,13 +2,16 @@ import { useState } from 'react';
 import { FileText, ExternalLink } from 'lucide-react';
 import Topbar from '../../components/Topbar';
 import { admin, assetUrl, SITE_FOR_REGION } from '../../lib/api';
-import { useAdminLoad, Tabs, Pill, Empty, ErrorText, when } from './shared';
+import { useAdminLoad, Tabs, Pill, Empty, ErrorText, Pager, when } from './shared';
+
+const LIMIT = 50;
 
 function Verifications() {
   const [status, setStatus] = useState('pending');
+  const [page, setPage] = useState(1);
   const [notes, setNotes] = useState({});
   const [err, setErr] = useState('');
-  const list = useAdminLoad(() => admin.get('/verifications', { status }), [status]);
+  const list = useAdminLoad(() => admin.get('/verifications', { status, page, limit: LIMIT }), [status, page]);
   const act = async (v, action) => {
     setErr('');
     try {
@@ -20,7 +23,7 @@ function Verifications() {
   };
   return (
     <>
-      <Tabs tabs={[{ value: 'pending', label: 'Pending' }, { value: 'approved', label: 'Approved' }, { value: 'rejected', label: 'Rejected' }]} value={status} onChange={setStatus} />
+      <Tabs tabs={[{ value: 'pending', label: 'Pending' }, { value: 'approved', label: 'Approved' }, { value: 'rejected', label: 'Rejected' }]} value={status} onChange={(v) => { setStatus(v); setPage(1); }} />
       <ErrorText>{err || list.error}</ErrorText>
       {list.loading && !list.data ? <Empty>Loading…</Empty> : !list.data?.length ? <Empty>No requests.</Empty> : (
         <div className="space-y-3">
@@ -31,7 +34,7 @@ function Verifications() {
                   <p className="font-semibold text-heading">{v.org_name || v.user_name} <span className="font-normal text-muted">{v.org_name ? `(company, requested by ${v.user_name})` : '(individual)'}</span></p>
                   <p className="text-sm text-muted">{v.user_email} · {when(v.created_at)}</p>
                   {v.kind === 'property' ? <p className="mt-2 text-sm"><strong>{v.details.document}</strong> for {v.details.title}</p> : <p className="mt-2 text-sm">RERA <strong>{v.details.reraNumber}</strong>{v.details.reraState ? ` · ${v.details.reraState}` : ''}</p>}
-                  {v.document_url && <a href={assetUrl(v.document_url)} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-sm text-primary"><FileText className="h-4 w-4" /> View file</a>}
+                  {v.document_url && <a href={assetUrl(v.viewUrl || v.document_url)} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-sm text-primary"><FileText className="h-4 w-4" /> View file</a>}
                   {v.review_note && <p className="mt-1 text-sm text-muted">Note: {v.review_note}</p>}
                 </div>
                 <Pill tone={{ pending: 'amber', approved: 'green', rejected: 'red' }[v.status]}>{v.status}</Pill>
@@ -47,6 +50,7 @@ function Verifications() {
           ))}
         </div>
       )}
+      <Pager page={page} limit={LIMIT} total={list.total} onPage={setPage} />
       <p className="mt-4 text-xs text-muted">Check a RERA number on the state portal before approving. For a property paper, match the owner's name and address with the listing, and reject it if an Aadhaar number is visible.</p>
     </>
   );
@@ -54,8 +58,9 @@ function Verifications() {
 
 function Reports() {
   const [status, setStatus] = useState('open');
+  const [page, setPage] = useState(1);
   const [err, setErr] = useState('');
-  const list = useAdminLoad(() => admin.get('/reports', { status }), [status]);
+  const list = useAdminLoad(() => admin.get('/reports', { status, page, limit: LIMIT }), [status, page]);
   const act = async (r, next) => {
     setErr('');
     try {
@@ -67,7 +72,7 @@ function Reports() {
   };
   return (
     <>
-      <Tabs tabs={[{ value: 'open', label: 'Open' }, { value: 'resolved', label: 'Resolved' }, { value: 'dismissed', label: 'Dismissed' }]} value={status} onChange={setStatus} />
+      <Tabs tabs={[{ value: 'open', label: 'Open' }, { value: 'resolved', label: 'Resolved' }, { value: 'dismissed', label: 'Dismissed' }]} value={status} onChange={(v) => { setStatus(v); setPage(1); }} />
       <ErrorText>{err || list.error}</ErrorText>
       {list.loading && !list.data ? <Empty>Loading…</Empty> : !list.data?.length ? <Empty>No reports.</Empty> : (
         <div className="card divide-y divide-slate-100">
@@ -76,7 +81,7 @@ function Reports() {
               <div className="min-w-0 flex-1">
                 <p className="font-semibold text-heading">{r.title} <a href={`${SITE_FOR_REGION[r.region]}/properties/${r.slug}`} target="_blank" rel="noreferrer" className="inline-flex text-primary" aria-label="Open listing"><ExternalLink className="h-4 w-4" /></a></p>
                 <p className="text-muted">Reason: <span className="text-heading">{r.reason}</span>{r.details ? ` — ${r.details}` : ''}</p>
-                <p className="text-xs text-muted">{when(r.created_at)} · listing is {r.property_status}</p>
+                <p className="text-xs text-muted">{when(r.created_at)} · {r.signed_in ? 'from a member' : 'from a visitor'} · listing is {r.property_status}</p>
               </div>
               {r.status === 'open' ? (
                 <div className="flex gap-2"><button className="btn-secondary" onClick={() => act(r, 'dismissed')}>Dismiss</button><button className="btn-primary" onClick={() => act(r, 'resolved')}>Mark resolved</button></div>
@@ -85,6 +90,7 @@ function Reports() {
           ))}
         </div>
       )}
+      <Pager page={page} limit={LIMIT} total={list.total} onPage={setPage} />
       <p className="mt-4 text-xs text-muted">To take a listing down, send it back from Listing moderation with a note, or suspend the owner from Members.</p>
     </>
   );

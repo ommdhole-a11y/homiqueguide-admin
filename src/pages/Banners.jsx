@@ -276,7 +276,7 @@ export default function Banners() {
   };
 
   const handleDelete = async (b) => {
-    if (!window.confirm('Delete this banner? Its images will be removed too.')) return;
+    if (!window.confirm('Delete this banner? You can bring it back from Deleted items for 90 days.')) return;
     try {
       await api.deleteBanner(b.id);
       await load();

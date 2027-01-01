@@ -73,7 +73,7 @@ export default function SettingsPage() {
 
   return (
     <div>
-      <Topbar title="Settings" subtitle="Configure regional site settings used by all websites" />
+      <Topbar title="Settings" subtitle="Email, phone and address shown on the UK and US websites" />
 
       <main className="p-4 sm:p-8">
         {error && (

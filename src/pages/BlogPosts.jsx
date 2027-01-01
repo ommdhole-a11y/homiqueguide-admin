@@ -40,7 +40,7 @@ export default function BlogPosts() {
   const catName = (slug) => categories.find((c) => c.slug === slug)?.name || slug;
 
   const remove = async (post) => {
-    if (!window.confirm(`Delete "${post.title}"? This cannot be undone.`)) return;
+    if (!window.confirm(`Delete "${post.title}"? You can bring it back from Deleted items for 90 days.`)) return;
     try {
       await api.deletePost(post.id);
       await load();

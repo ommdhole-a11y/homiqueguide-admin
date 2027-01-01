@@ -7,7 +7,7 @@ const empty = { current: '', next: '', repeat: '' };
 
 // Settings: the signed-in admin changes their own password.
 export default function ChangePassword() {
-  const { user } = useAuth();
+  const { user, passwordChanged } = useAuth();
   const [form, setForm] = useState(empty);
   const [fields, setFields] = useState({});
   const [error, setError] = useState('');
@@ -36,6 +36,7 @@ export default function ChangePassword() {
       setFields({});
       setError('');
       setDone(true);
+      passwordChanged();
     } catch (err) {
       setFields({ current: err.fields?.currentPassword, next: err.fields?.newPassword });
       setError(err.message);

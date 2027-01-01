@@ -36,6 +36,16 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
+  // After a default password is changed, the server opens the rest of the panel.
+  const passwordChanged = useCallback(() => {
+    setUser((u) => {
+      if (!u?.mustChangePassword) return u;
+      const next = { ...u, mustChangePassword: false };
+      localStorage.setItem(AUTH_USER_KEY, JSON.stringify(next));
+      return next;
+    });
+  }, []);
+
   const logout = useCallback(() => {
     localStorage.removeItem(AUTH_TOKEN_KEY);
     localStorage.removeItem(AUTH_USER_KEY);
@@ -56,7 +66,7 @@ export function AuthProvider({ children }) {
   }, [signedIn, logout]);
 
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated, login, logout }}>
+    <AuthContext.Provider value={{ user, isAuthenticated, login, logout, passwordChanged }}>
       {children}
     </AuthContext.Provider>
   );

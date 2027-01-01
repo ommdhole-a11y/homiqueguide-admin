@@ -71,7 +71,7 @@ export default function NewsPosts() {
   };
 
   const remove = async (n) => {
-    if (!window.confirm(`Delete "${n.title}" from the ${n.region} site? This cannot be undone.`)) return;
+    if (!window.confirm(`Delete "${n.title}" from the ${n.region} site? You can bring it back from Deleted items for 90 days.`)) return;
     try {
       await api.deleteNews(n.id);
       await load();

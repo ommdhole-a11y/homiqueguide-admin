@@ -65,7 +65,7 @@ export default function SeoPages() {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Delete this SEO template?')) return;
+    if (!window.confirm('Delete this SEO template? You can bring it back from Deleted items for 90 days.')) return;
     try {
       await api.deleteSeoPage(id);
       await load();
@@ -182,6 +182,7 @@ export default function SeoPages() {
           <div className="flex items-start gap-3">
             <Code2 className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
             <div>
+              <p className="mb-3 text-sm text-body">A <strong>City Landing</strong> template for the UK or US sets the title, description and opening text of every city page on that site. It can use {'{{city}}'}, {'{{region}}'} and {'{{year}}'}. The other page types are saved here but not shown on a website yet.</p>
               <p className="text-sm font-medium text-heading">Available template variables</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {TEMPLATE_VARIABLES.map((v) => (

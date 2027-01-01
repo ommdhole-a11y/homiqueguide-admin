@@ -63,7 +63,7 @@ export default function Faqs() {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Delete this FAQ?')) return;
+    if (!window.confirm('Delete this FAQ? You can bring it back from Deleted items for 90 days.')) return;
     try {
       await api.deleteFaq(id);
       await load();

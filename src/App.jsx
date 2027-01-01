@@ -25,6 +25,7 @@ import Sales, { PackagePrices } from './pages/platform/Sales';
 import Mails from './pages/platform/Mails';
 import MailSchedule from './pages/platform/MailSchedule';
 import Employees from './pages/platform/Employees';
+import Trash from './pages/platform/Trash';
 import Storage from './pages/platform/Storage';
 import Topbar from './components/Topbar';
 import ChangePassword from './components/ChangePassword';
@@ -72,6 +73,7 @@ export default function App() {
               <Route path="mails" element={<Mails />} />
               <Route path="mail-schedule" element={<MailSchedule />} />
               <Route path="storage" element={<Storage />} />
+              <Route path="deleted" element={<Trash />} />
               <Route path="employees" element={<Employees />} />
               <Route path="my-password" element={<><Topbar title="My password" subtitle="Change the password of your login." /><div className="max-w-3xl p-4 sm:p-8"><ChangePassword /></div></>} />
               <Route path="audit" element={<Trust page="audit" />} />

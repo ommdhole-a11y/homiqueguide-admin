@@ -97,6 +97,9 @@ export const api = {
     return request(`/leads${q}`);
   },
 
+  // One page with the tab counts and totals: see GET /api/leads on the server.
+  getLeadPage: (params) => request(`/leads${qs(params)}`),
+
   updateLead: (id, data) =>
     request(`/leads/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
 
