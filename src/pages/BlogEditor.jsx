@@ -24,28 +24,37 @@ const empty = {
 };
 const SITE = { India: 'homiqueguide.com', UK: 'uk.homiqueguide.com', US: 'us.homiqueguide.com' };
 const slugify = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 120);
-// Covers are shown at 16:9 everywhere on the site, so the image is cropped
-// to 16:9 from the centre (and scaled down to at most 1600 x 900) before upload.
-export function cropTo169(file) {
+// Covers are shown at 16:9 everywhere on the site. The whole picture is kept:
+// a photo of another shape sits in the middle, over a soft blurred copy of
+// itself that fills the sides (at most 1600 x 900).
+export function fitTo169(file) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
       const ratio = 16 / 9;
-      let sw = img.naturalWidth;
-      let sh = Math.round(sw / ratio);
-      if (sh > img.naturalHeight) {
-        sh = img.naturalHeight;
-        sw = Math.round(sh * ratio);
-      }
-      const sx = Math.round((img.naturalWidth - sw) / 2);
-      const sy = Math.round((img.naturalHeight - sh) / 2);
-      const w = Math.min(1600, sw);
+      const iw = img.naturalWidth;
+      const ih = img.naturalHeight;
+      const w = Math.min(1600, Math.round(Math.max(iw, ih * ratio)));
       const h = Math.round(w / ratio);
       const canvas = document.createElement('canvas');
       canvas.width = w;
       canvas.height = h;
-      canvas.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingQuality = 'high';
+      const draw = (c, cw, ch, scale) => c.drawImage(img, (cw - iw * scale) / 2, (ch - ih * scale) / 2, iw * scale, ih * scale);
+      if (Math.abs(iw / ih / ratio - 1) < 0.01) {
+        draw(ctx, w, h, Math.max(w / iw, h / ih)); // already 16:9, give or take a pixel
+      } else {
+        const tiny = document.createElement('canvas');
+        tiny.width = 32;
+        tiny.height = 18;
+        draw(tiny.getContext('2d'), 32, 18, Math.max(32 / iw, 18 / ih));
+        ctx.drawImage(tiny, 0, 0, w, h);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.fillRect(0, 0, w, h);
+        draw(ctx, w, h, Math.min(w / iw, h / ih));
+      }
       URL.revokeObjectURL(url);
       canvas.toBlob(
         (blob) => (blob ? resolve(new File([blob], file.name.replace(/\.[^.]+$/, '') + '.webp', { type: 'image/webp' })) : reject(new Error('Could not read this image.'))),
@@ -129,7 +138,7 @@ export default function BlogEditor() {
     if (!file) return;
     setUploading(true);
     try {
-      const res = await api.uploadBlogImage(await cropTo169(file), form.title || form.slug);
+      const res = await api.uploadBlogImage(await fitTo169(file), form.title || form.slug);
       set('coverUrl', res.data.url);
       if (!altTouched || !form.coverAlt) set('coverAlt', form.title);
     } catch (err) {
@@ -289,7 +298,7 @@ export default function BlogEditor() {
                 <label className="flex aspect-[16/9] cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-200 text-sm text-muted hover:border-primary hover:text-primary">
                   {uploading ? <Loader2 className="h-6 w-6 animate-spin" /> : <Upload className="h-6 w-6" />}
                   <span className="font-medium">{uploading ? 'Uploading...' : 'Upload cover image'}</span>
-                  {!uploading && <span className="text-xs">Cropped to 16:9 automatically (1600 × 900)</span>}
+                  {!uploading && <span className="text-xs">The whole photo is kept. Best size: 1600 × 900</span>}
                   <input type="file" accept="image/*" className="hidden" onChange={(e) => upload(e.target.files?.[0])} />
                 </label>
               )}

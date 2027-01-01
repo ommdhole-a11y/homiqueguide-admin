@@ -5,7 +5,7 @@ import Topbar from '../components/Topbar';
 import RichEditor from '../components/RichEditor';
 import { useRegion } from '../context/RegionContext';
 import { api, assetUrl } from '../lib/api';
-import { cropTo169 } from './BlogEditor';
+import { fitTo169 } from './BlogEditor';
 
 const SITE = { India: 'homiqueguide.com', UK: 'uk.homiqueguide.com', US: 'us.homiqueguide.com' };
 
@@ -101,7 +101,7 @@ export default function NewsEditor() {
     if (!file) return;
     setUploading(true);
     try {
-      const res = await api.uploadBlogImage(await cropTo169(file), form.title || form.slug);
+      const res = await api.uploadBlogImage(await fitTo169(file), form.title || form.slug);
       set('coverUrl', res.data.url);
       if (!form.coverAlt) set('coverAlt', form.title);
     } catch (err) {
@@ -300,7 +300,7 @@ export default function NewsEditor() {
                 <label className="flex aspect-[16/9] cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-200 text-sm text-muted hover:border-primary hover:text-primary">
                   {uploading ? <Loader2 className="h-6 w-6 animate-spin" /> : <Upload className="h-6 w-6" />}
                   <span className="font-medium">{uploading ? 'Uploading...' : 'Upload cover image'}</span>
-                  {!uploading && <span className="px-4 text-center text-xs">Cropped to 16:9 automatically. Without one, the site shows an illustration for the category.</span>}
+                  {!uploading && <span className="px-4 text-center text-xs">The whole photo is kept (best size 1600 × 900). Without one, the site shows an illustration for the category.</span>}
                   <input type="file" accept="image/*" className="hidden" onChange={(e) => upload(e.target.files?.[0])} />
                 </label>
               )}

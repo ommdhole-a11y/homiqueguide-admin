@@ -55,7 +55,7 @@ export default function BlogPosts() {
       header: 'Post',
       render: (p) => (
         <div className="flex items-center gap-3">
-          <div className="flex h-12 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100">
+          <div className="flex aspect-video w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100">
             {p.coverUrl ? <img src={assetUrl(p.coverUrl)} alt="" className="h-full w-full object-cover" /> : <ImageOff className="h-4 w-4 text-muted" />}
           </div>
           <div className="w-[22rem] max-w-md whitespace-normal [overflow-wrap:anywhere]">
