@@ -7,6 +7,7 @@ import { admin } from '../../lib/api';
 import { useAdminLoad, Tabs, Pill, Empty, ErrorText, when } from './shared';
 
 const KINDS = {
+  receipt: ['Payment receipt', 'After a package is paid, to buyers who ticked WhatsApp at checkout. In an open chat the PDF goes free.'],
   welcome: ['Welcome', 'When someone creates an account.'],
   listing: ['Unfinished listing', 'A property left half way for 2 hours.'],
   nearby: ['Homes nearby', '3 hours after viewing a property: a similar home in the same area or city.'],
@@ -64,6 +65,7 @@ function Automatic({ d, reload }) {
         {[['free', 'Free only', 'Messages go only to people who wrote to us on WhatsApp in the last 24 hours. Meta charges nothing.'], ['paid', 'Paid', 'Messages go to everyone who agreed. Meta charges for each delivered one, and needs a payment method.']].map(([v, label, text]) => (
           <label key={v} className="mt-3 flex cursor-pointer items-start gap-3"><input type="radio" name="mode" className="mt-1 h-4 w-4 accent-[#6633EC]" checked={s.mode === v} onChange={() => setS({ ...s, mode: v })} /><span><span className="block font-semibold text-heading">{label}</span><span className="text-sm text-muted">{text}</span></span></label>
         ))}
+        {s.mode === 'free' && <label className="mt-4 flex cursor-pointer items-start gap-3 border-t border-slate-100 pt-4"><input type="checkbox" className="mt-1 h-4 w-4 accent-[#6633EC]" checked={s.receiptPaid} onChange={(e) => setS({ ...s, receiptPaid: e.target.checked })} /><span><span className="block font-semibold text-heading">Pay for receipts only</span><span className="text-sm text-muted">Buyers who have not written to us in the last 24 hours also get a message with a link to their receipt. Meta charges for each one. Needs the approved “receipt” message and a payment method.</span></span></label>}
         {s.mode === 'free' && <button className="btn-primary mt-4" disabled={busy} onClick={() => act(() => admin.put('/whatsapp/settings', s), 'Saved.')}>Save</button>}
       </section>
       <section className="card divide-y divide-slate-100">
